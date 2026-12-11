@@ -3,99 +3,62 @@
 
 \subsection{Stage A: reconstruction of masked tissue}
 \label{sec:ambient}
+The healthy tissue beneath an annotated lesion is never observed.
+Following the additional-corruption principle of Ambient Diffusion~\cite{daras2023ambient}, we hide an artificial hole $S$ in each scan; during lesion fine-tuning, $S$ is a copy of the annotated lesion shape placed on intact tissue in the same scan.
+With $x$ a grayscale image, $L$ its lesion mask (empty for lesion-free scans) and $H = L \cup S$, the tissue in $S \setminus L$ is known but withheld from the network, so it can supervise and evaluate reconstruction.
 
-The healthy appearance of tissue beneath an annotated lesion is unobserved.
-Following the additional-corruption principle of Ambient Diffusion~\cite{daras2023ambient}, we train with an artificial hole in each scan. During lesion fine-tuning, we copy the annotated lesion shape onto intact tissue in the same scan. Let $x$ be
-a grayscale image, $L$ its annotated lesion mask (empty for an unannotated
-lesion-free scan), $S$ the artificial hole, and $H=L\cup S$. Tissue in
-$S\setminus L$ has a known intensity that we can withhold from the network
-and use to assess reconstruction.
+\paragraph{Model.}
+Images are $128\times128$. At each step we draw $t$ uniformly from $\{0,\ldots,100\}$ and add Gaussian noise with a cosine schedule (none at $t=0$).
+The network receives three channels: the noisy image and the clean image, both with $H$ zeroed, and the mask $H$. It predicts clean intensities.
+We compare a residual U-Net (three scales, 32/64/64 channels, group normalisation, sinusoidal time embedding) with a transformer ($4\times4$ patches as a $32\times32$ grid of 96-d tokens, six blocks of four-head attention, MLP width 384, time-modulated layer normalisation).
+At inference we evaluate once at $t=0$ with the edit mask, clip to $[-1,1]$ and copy the source pixels outside the mask.
 
-\paragraph{Inputs and prediction.}
-Both models operate on $128\times128$ images. At each training step we draw
-a noise level $t$ uniformly from $\{0,\ldots,100\}$ and add Gaussian noise
-to the image according to a cosine schedule, with zero noise at $t=0$.
-We stack three channels: the noisy image with $H$ zeroed, the clean image
-with $H$ zeroed, and the binary mask $H$. The clean channel supplies the
-observed anatomy at every noise level. The network predicts a clean intensity
-at each pixel. At inference we supply the desired edit mask, evaluate once at
-$t=0$, clip predictions to the image range $[-1,1]$, and copy the source
-pixels outside the mask. This yields a deterministic completion.
-
-\paragraph{Backbones.}
-The residual U-Net operates at full, half, and quarter resolution with
-32, 64, and 64 encoder channels. Each residual block uses two
-$3\times3$ convolutions, group normalization, and a projected sinusoidal
-time embedding. Average pooling reduces resolution. The decoder upsamples
-by nearest neighbor and concatenates encoder features at each matching scale.
-The transformer embeds nonoverlapping $4\times4$ image patches as a
-$32\times32$ grid of 96-dimensional tokens with fixed two-dimensional
-sinusoidal positions. Six blocks each apply four-head self-attention and a
-feed-forward layer of hidden width 384. The time embedding modulates layer
-normalization and gates the residual branches. A linear head maps each token
-back to its 16 pixel intensities.
-
-\paragraph{Training objective.}
-We pretrain each backbone on the full training pool and then fine-tune it on
-the lesion cohort. Both phases minimize the same clean-intensity loss. For
-a minibatch, let $\Omega$ contain all pixel indices outside the annotated
-lesions, and let $\hat{x}$ denote the network prediction. The objective is
+\paragraph{Objective.}
+Each backbone is pre-trained on the full pool and fine-tuned on the lesion cohort with
 \begin{equation}
-  \mathcal{L}_{A}
-    = \frac{1}{|\Omega|}\sum_{i\in\Omega}(\hat{x}_i-x_i)^2 .
+  \mathcal{L}_{A} = \frac{1}{|\Omega|}\sum_{i\in\Omega}(\hat{x}_i-x_i)^2 ,
 \end{equation}
-Visible context and artificially hidden tissue both contribute to training.
-For checkpoint selection we evaluate at $t=0$ and average squared error
-only over $S\setminus L$, so copying visible pixels cannot improve the
-validation score.
+where $\Omega$ contains all pixels outside annotated lesions, so visible context and hidden tissue both contribute.
+Checkpoints are selected on the error over $S \setminus L$ alone, so copying visible pixels cannot improve the score.
 
-\subsection{MeanFlow background}
-MeanFlow~\cite{geng2025meanflow} trains a network $u_\theta(z, r, t)$ to predict the \emph{average} velocity over the interval $[r, t]$, rather than the instantaneous velocity $v(z, t)$. One step can therefore navigate the whole flow path: sampling evaluates $u_\theta(z, 0, 1)$ once.
-The training target follows from the MeanFlow identity
+\subsection{MeanFlow}
+MeanFlow~\cite{geng2025meanflow} trains $u_\theta(z, r, t)$ to predict the \emph{average} velocity over $[r, t]$ instead of the instantaneous velocity $v(z, t)$, so a single evaluation $u_\theta(z, 0, 1)$ crosses the whole path. The target follows from the MeanFlow identity
 \begin{equation}
 u_{\text{tgt}} = v - (t - r)\,\tfrac{d}{dt}u_\theta(z_t, r, t),
 \label{eq:meanflow}
 \end{equation}
-where the total derivative is computed with a Jacobian--vector product (JVP).
-At $r = t$ the correction term vanishes and the objective is plain flow matching, which anchors the field. Samples with $r < t$ teach interval averaging.
-\todo{Fraction of $r=t$ samples (about half in the vendored code); the adaptive weight $(m/m_{\text{ref}} + c)^{-p}$ with values of $c$ and $p$.}
+with the total derivative computed by a Jacobian--vector product.
+At $r = t$ the correction vanishes and the objective reduces to flow matching, which anchors the field; about half of the samples use $r = t$.
+Each sample is weighted by $(m/m_{\text{ref}} + c)^{-p}$, where $m$ is the raw residual, to keep high-error samples from dominating the gradient. \todo{Values of $c$ and $p$.}
 
 \subsection{NullFlow: generating only the hole}
-NullFlow~\cite{shi2026nullflow} treats inpainting as a linear inverse problem.
-Let $M$ be the diagonal mask of known pixels and $P = I - M$ the hole.
-In the general setting, $P = I - A^\dagger A$ projects onto the null space of the measurement operator $A$ (what the measurement cannot see), and $A^\dagger y$ is the row-space part that the measurement fixes.
-
-\paragraph{Training the NullFlow}
-Draw $x_1$ from the data, $M$ from an atlas of hole shapes (from train data's segmentation masks) and $\epsilon \sim \mathcal{N}(0, I)$.
-The source is real outside the hole and noise inside it, $x_0 = M x_1 + P\epsilon$.
-With $(r,t) \sim p(r,t)$ and $z_t = (1-t)\,x_0 + t\,x_1$, the velocity $v = x_1 - x_0 = P(x_1 - \epsilon)$ lies entirely in the hole.
-The loss is
+NullFlow~\cite{shi2026nullflow} treats inpainting as a linear inverse problem. Let $M$ be the diagonal mask of known pixels and $P = I - M$ the projection onto the hole, the null space of the measurement.
+For training, draw $x_1$ from the data, $M$ from an atlas of hole shapes taken from the training segmentation masks, and $\epsilon \sim \mathcal{N}(0, I)$.
+The source $x_0 = M x_1 + P\epsilon$ is real outside the hole and noise inside it, so the velocity $v = x_1 - x_0 = P(x_1 - \epsilon)$ lies entirely in the hole. With $z_t = (1-t)\,x_0 + t\,x_1$, the loss is
 \begin{equation}
-\mathcal{L} = \bigl\| P\,u_\theta(z_t, r, t) - \mathrm{sg}(u_{\text{tgt}}) \bigr\|^2,
+\mathcal{L} = \bigl\| P\,u_\theta(z_t, r, t) - \mathrm{sg}(u_{\text{tgt}}) \bigr\|^2 .
 \end{equation}
-with $u_{\text{tgt}}$ from \cref{eq:meanflow} and $\mathrm{sg}$ the stop-gradient.
+Sampling takes one network call: $\hat{x} = x_0 + P\,u_\theta(x_0, 0, 1)$ with $x_0 = My + P\epsilon$.
+Because every update is multiplied by $P$, $M\hat{x} = My$ exactly; we verified this on every generated image. \todo{Parameter count.}
 
-\paragraph{Sampling (one network call).}
-Set $x_0 = M y + P\epsilon$ and return $\hat{x} = x_0 + P\,u_\theta(x_0, 0, 1)$.
-Noise enters only in the hole and every update is multiplied by $P$, so $M\hat{x} = My$ exactly. This mechanistically ensures that the output onlt traverses along the null space P.
+\subsection{Two-stage training at $256\times256$}
+\paragraph{Stage A (healthy fill)} uses holes sampled from the corpus's lesion masks, with a minimum area of 131\,px.
+\paragraph{Stage B (lesions)} adds a lesion-shape channel and a ring around the lesion to model the disturbance of the surrounding tissue. The ring width scales with lesion size, capped at 12\,px (at 8\,px, 41.4\% of lesions sat at the cap).
+Content tokens are \texttt{healthy}, the subtypes breast, thyroid, ovarian and liver, and \texttt{unspecified}, the classifier-free-guidance null token, substituted 10\% of the time.
+Half of the Stage-B samples replay Stage-A healthy fills so that pseudo-healthy fill is retained.
 
-\todo{parameter count}
+\paragraph{Auxiliary losses.}
+Arm B adds a feature term computed with OpenUS~\cite{zheng2025openus} on all samples, with weight $\lambda = 0.0019$, so that it contributes about 3--4\% of the total loss and acts as a small auxiliary term, in the spirit of perceptual losses such as LPIPS~\cite{zhang2018lpips}; a dose arm uses $3\lambda$.
+\todo{Feature definition, layers, crop size.}
+As an alternative, arm C penalises the deviation of the radially averaged power spectrum of mean-subtracted $32\times32$ hole patches from the real-data level 0.354.
 
-\subsection{Two-stage MeanFlow training at $256 \times 256$}
-\paragraph{Stage A: healthy tissue.}
-Random hole shapes are filled with healthy tissue. \todo{Hole samplers; hole-area floor of 131\,px.}
+\paragraph{Lesion-attribute conditioning (SBA).}
+Four attributes computed from each lesion---contrast to the ring, area, compactness and internal intensity standard deviation---enter through a zero-initialised embedding and are dropped 10\% of the time. At sampling, $u = u_{\varnothing} + w\,(u_{a}-u_{\varnothing})$.
 
-\paragraph{Stage B: lesions.}
-Lesions are inpainted into healthy regions to produce image--mask pairs. The network receives an extra lesion-shape channel.
-A ring around the lesion accounts for local disturbance of the surrounding tissue. \todo{The ring is capped at 12\,px at 256\,px; at an 8\,px cap, 41.4\% of lesions sat at the ceiling.}
-Conditioning tokens distinguish healthy masks from lesions: \texttt{healthy}, \texttt{unspecified}, and the subtypes breast, thyroid, ovarian and liver.
-\texttt{unspecified} is the classifier-free-guidance null token, substituted about 10\% of the time. Sampling uses a single network call without guidance.
-Some healthy masks are also filled during Stage B (Stage-A replay), so pseudo-healthy fill is retained. \todo{Replay ratio.}
-
-\subsection{OpenUS feature term}
-In addition to the MeanFlow loss, a feature term computed with OpenUS~\cite{zheng2025openus} is added.
-\todo{Definition, layer(s), crop size, weight, and how the weight was chosen.}
-
-
-\subsection{Radial power-spectrum term (arm C)}
-\todo{Definition: mean-subtracted patches, spectrum normalised to sum 1; target value 0.354 measured on real data; patch size.}
+\subsection{Generating image--mask pairs}
+\label{sec:pairs}
+Pairs are generated by the SBA model on unlabelled target images. Each hole covers the lesion, its ring and a posterior column extending $1.3\times$ the lesion height along the beam, so posterior enhancement or shadowing can be removed or created; the depth is where the intensity difference between tissue below and beside lesions decays to noise.
+In \textbf{R} (repaint), each lesion predicted by the detector is regenerated in place, so the predicted mask matches the image by construction.
+In \textbf{PH} (pseudo-healthy + inject), predicted lesions are filled with healthy tissue (guidance $w=2$ away from the lesion token) and one or two lesions are injected elsewhere in the scan region; filled regions are excluded from the segmentation loss.
+Lesions with contrast below the 10th percentile of real lesions are rejected.
+The band between the 256- and 512-pixel limits, lost by upsampling, is restored inside each hole from a shifted tissue patch of the same image.

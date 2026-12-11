@@ -2,46 +2,34 @@
 \label{sec:experiments}
 
 \subsection{Data}
-We use ultrasound because it combines a large corpus with scarce lesions: many anatomical regions are missing, and lesion annotations are rare.
-The corpus (US43d, after OpenUS~\cite{zheng2025openus}) is a validated, versioned manifest of 99{,}954 unique images, checked by 26 automated tests, covering breast, thyroid, ovarian and liver scans. \todo{Other organs in the corpus.}
-Evaluation uses a separate 793-image hand-QC set.
-BUSI\_WHU is held out entirely as the external breast test set.
-\todo{Source datasets per organ, splits and preprocessing; see the earlier data handoff.}
-\todo{ThyroidXL: include only if its licence is resolved.}
+The training corpus is a validated, versioned manifest of 99{,}954 unique images from 39 public sources \todo{relationship to US-43d~\cite{meyer2024ultrasam}}, checked by 26 automated tests and spanning nerve/vascular, thyroid, fetal, musculoskeletal, breast, cardiac, abdominal, gynaecological and lung scans. Stage-B lesions cover breast, thyroid, ovarian and liver. A separate 793-image hand-QC set is used for evaluation.
+Three targets are held out for the downstream study.
+BUSI\_WHU is the external breast set, with 275 test images.
+PU2756 is a pulmonary-tumour set: its test set is the 377 query images of a published $K{=}5$ episode set, and the remaining 2,378 patients form the pool.
+ThyroidXL uses its official split: a pool of 9,541 images from 3,354 patients and a test set of 2,094 images from 739 patients.
+PU2756 and ThyroidXL are absent from UltraSAM3's documented training data.
+\todo{ThyroidXL licence unresolved; keep or drop before submission.}
 
-\subsection{Arms}
-All branched arms start from arm A at step 5{,}679.
-\begin{itemize}
-  \item \textbf{A}: plain MeanFlow from scratch, to step 5{,}679.
-  \item \textbf{AC}: A continued unchanged (step-matched control).
-  \item \textbf{B}: A + OpenUS feature term.
-  \item \textbf{C}: A + radial power-spectrum term.
-  \item \textbf{SB}: Stage-B lesion fine-tune, plain MeanFlow.
-\end{itemize}
-\todo{State clearly that branched arms measure a fine-tuning effect, not a from-scratch effect.}
+\subsection{Training}
+Arm A is plain MeanFlow trained from scratch to step 5{,}679. The other Stage-A arms branch from it: AC continues A unchanged as a step-matched control, B adds the OpenUS term, and C adds the spectrum term.
+SB fine-tunes A on Stage B with plain MeanFlow. SBO-B and SBO-B3 continue B on Stage B with $\lambda$ and $3\lambda$, for 9{,}527 steps each. SBA adds attribute conditioning to SBO-B3 for a further 9{,}527 steps.
+All runs use one A100-80GB with micro-batch 8 at 256\,px; peak memory is 56.3\,GB, because the JVP roughly doubles activation memory. \todo{Optimizer, learning rate, effective batch size.}
+From SBO-B onward we keep an EMA of the weights (decay 0.998) and evaluate it.
+Because arms branch from a shared checkpoint, they measure fine-tuning effects. Each arm was run once, so seed variance is not measured.
 
-\subsection{Training details}
-A100-80GB, micro-batch 8 at 256 px, peak memory 56.3\,GB (the JVP roughly doubles activation memory).
-Throughput is 0.265 steps/s for A and 0.163 for B.
-\todo{Optimizer, learning rate, effective batch size, gradient accumulation.}
-No weight EMA is used. \todo{Update if an EMA is added before submission.}
+\subsection{Fidelity evaluation}
+Our primary metric is KID~\cite{binkowski2018kid} on 224\,px crops in two unrelated feature spaces, UltraSAM3~\cite{xu2026ultrasam3} and an ImageNet ResNet-50~\cite{he2016resnet}.
+Crops come from 1,000 held-out images across all families, each with a fixed Stage-A hole; the crops, holes and boxes are identical across arms. This metric therefore scores healthy fills, not lesions.
+Error bars are bootstrap estimates over crops; real-vs-real KID is $-0.00007 \pm 0.00021$.
+Example healthy fills are shown in \cref{fig:healthy_fills} of the supplement.
 
-\subsection{Metrics}
-\paragraph{Stage A whole-image breast KID.}
-We filled the annotated lesions in nine held-out BUS\_UCLM frames and used
-60 normal frames from the same dataset as the reference. Each set covered
-four manifest groups, three of which occurred in both sets. For each encoder
-we computed cubic-kernel KID on whole $128\times128$ frames, using the same
-normal reference for the original lesion frames and every fill. We averaged
-kernel values within each pair of distinct groups and weighted group pairs
-equally, excluding same-group comparisons even across sets. As a sensitivity
-check, we also computed the image-level KID U-statistic with equal frame weights.
+To compare Stage-A models (\cref{sec:ambient}), we use 37 validation cases at $128\times128$ (12 breast, 11 liver, 2 ovarian, 12 thyroid), each with one depth-matched synthetic hole, and report masked MAE, masked SSIM and boundary error (0--255 scale) against Telea inpainting~\cite{telea2004inpainting}. \todo{Define boundary error.}
+We also fill the lesions in nine held-out BUS\_UCLM frames and compute whole-frame cubic-kernel KID against 60 normal frames from the same dataset. Group pairs are weighted equally and same-group pairs are excluded; an image-level U-statistic serves as a sensitivity check.
 
-\paragraph{MeanFlow crop KID.} Primary fidelity metric, computed in two feature spaces: UltraSAM3 and an ImageNet ResNet-50, on 224 px crops. Error bars come from bootstrap resampling of crops. Reference floor: real vs.\ real. \todo{Number of crops, crop sampling.}
-\paragraph{Diversity.} Same hole, 8 noise seeds. Ceiling: across-image reference 1.538. \todo{Exact definition.}
-\paragraph{Spectrum level.} Real-data reference is 0.3504 (Stage A) and 0.3671 (Stage B). This metric ignores absolute brightness.
-\paragraph{PSNR.} Reported as a secondary metric. It favours the conditional mean.
-\paragraph{Metric budget.} OpenUS is used only in the loss. Nakagami statistics and a real-vs-synthetic discriminator are reserved for evaluation. \todo{Report these if computed.}
-\paragraph{Ambient U-Net comparison.} 37 validation cases at $128 \times 128$ (12 breast, 11 liver, 2 ovarian, 12 thyroid), each with one depth-matched synthetic hole. We report masked MAE, masked SSIM and boundary error. MAE and boundary error are on the 0--255 scale. The classical baseline is Telea inpainting~\cite{telea2004inpainting}. \todo{Definition of boundary error.}
-
-\paragraph{Downstream segmentation.} A frozen DINOv2 ViT-S~\cite{oquab2024dinov2} with a $1{\times}1$ head is trained on $N \in \{10, 25\}$ real images, with or without $\times 10$ synthetic pairs. It is tested on 275 images and reported as mean Dice over 3 draws $\times$ 3 seeds. \todo{Test-set source (BUSI\_WHU?); which generator and checkpoint produced the synthetic pairs; class-stratified draws.}
+\subsection{Downstream segmentation}
+We fine-tune UltraSAM3 with its vision, text and geometry encoders frozen, training the remaining 24.5M parameters with AdamW.
+The few-shot baseline (FS) uses learning rate $10^{-5}$ for 200 steps with an inverse-square-root schedule and a linear cool-down. It was selected on BUSI\_WHU pool images outside the draws and transferred unchanged to the other targets.
+For each target and $K \in \{0,1,3,5\}$, we use $K$ labelled and 200 unlabelled pool images, over 10 draws.
+We compare FS against FS with additional synthetic pairs from R and from PH (\cref{sec:pairs}). \todo{Training schedule used for the synthetic arms: S$\to$FS or Mix$\to$FS.}
+The comparison was pre-registered before training.
+We report test Dice with paired $t$-tests across draws ($p<0.05$).

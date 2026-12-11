@@ -1,41 +1,23 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Diffusion and flow models.}
-Denoising diffusion models~\cite{ho2020ddpm} generate images by reversing a gradual noising process, which typically takes tens to hundreds of network evaluations.
-Flow matching~\cite{lipman2023flow} and rectified flow~\cite{liu2023rectified} instead regress a velocity field that transports noise to data along simple paths.
-Several approaches reduce generation to few or one step: consistency models~\cite{song2023consistency} map points on the diffusion step trajectory to its endpoint, and shortcut models~\cite{frans2025shortcut} condition on the step size.
-MeanFlow~\cite{geng2025meanflow} learns the \emph{average} velocity over an interval and derives a training target from an identity linking average and instantaneous velocity. It needs no pre-trained teacher and samples in one evaluation.
+\paragraph{Few-step generative models.}
+Diffusion models~\cite{ho2020ddpm}, flow matching~\cite{lipman2023flow} and rectified flow~\cite{liu2023rectified} generate by integrating over many network evaluations.
+Consistency~\cite{song2023consistency} and shortcut models~\cite{frans2025shortcut} reduce this to few or one step. MeanFlow~\cite{geng2025meanflow} does so without a teacher by learning the \emph{average} velocity over an interval.
 
-\paragraph{Generative inpainting and inverse problems.}
-Inpainting is a linear inverse problem: the mask fixes the observed pixels (the row space of the measurement operator) and leaves the hole (its null space) undetermined.
-Classical methods such as Telea's fast-marching algorithm~\cite{telea2004inpainting} propagate surrounding intensities into the hole. They produce smooth fills without texture.
-Alternatively, diffusion priors fill the hole with sampled content. RePaint~\cite{lugmayr2022repaint} resamples an unconditional model, while DDRM~\cite{kawar2022ddrm}, DPS~\cite{chung2023dps} and DDNM~\cite{wang2023ddnm} steer sampling towards measurement consistency; DDNM does this by explicitly refining only the null-space component.
-All of these need many network evaluations, and most keep the observed pixels only approximately.
-NullFlow~\cite{shi2026nullflow} restricts a MeanFlow to the null space of the operator. Observed pixels are therefore reproduced exactly, with no projection step, and reconstruction takes one network call. SNaP~\cite{shoushtari2026snap} extends this to noisy measurements. Our MeanFlow experiments use this formulation for healthy fill and lesion synthesis.
+\paragraph{Inpainting as an inverse problem.}
+The mask fixes the observed pixels (the row space of the operator) and leaves the hole (its null space) undetermined.
+Telea's method~\cite{telea2004inpainting} propagates surrounding intensities and gives smooth, textureless fills.
+Diffusion approaches~\cite{lugmayr2022repaint,kawar2022ddrm,chung2023dps,wang2023ddnm} sample texture into the hole, but need many evaluations and mostly keep observed pixels only approximately.
+NullFlow~\cite{shi2026nullflow} restricts a MeanFlow to the null space, so observed pixels are exact and sampling takes one call; SNaP~\cite{shoushtari2026snap} extends it to noisy measurements. Our MeanFlow models follow NullFlow.
 
 \paragraph{Learning from incomplete data.}
-Ambient diffusion~\cite{daras2023ambient} trains generative models from corrupted observations alone by further masking the corrupted input and supervising only the pixels that were observed.
-This setting fits lesion removal, where the healthy tissue under a real lesion or markings and text on the images are never observed. We train an ambient-style U-Net and transformer for Stage A (\cref{sec:ambient}).
-
-\paragraph{Architectures for completion.}
-U-Net combines multiscale context with high-resolution encoder features
-through skip connections~\cite{ronneberger2015unet}. These connections give
-the decoder direct access to structures along the hole boundary. Diffusion
-Transformers use attention over patch tokens with timestep conditioning
-~\cite{peebles2023dit}. Our comparison applies this design directly to
-ultrasound pixels, allowing each patch to attend to the full field of view
-under the same masking scheme and loss as the convolutional model.
+Ambient diffusion~\cite{daras2023ambient} learns from corrupted data by masking it further and supervising only observed pixels. This fits ultrasound, where tissue under lesions, markers and text is never observed. Our Stage-A models (\cref{sec:ambient}) compare a U-Net~\cite{ronneberger2015unet}, whose skip connections expose structure along the hole boundary, with a DiT-style transformer~\cite{peebles2023dit} that attends over the whole field of view.
 
 \paragraph{Ultrasound foundation models.}
-Ultrasound differs from natural images: speckle, low contrast, and strong variation across organs, probes, and protocols all make transfer from ImageNet-pretrained models unreliable.
-UltraSam~\cite{meyer2024ultrasam} assembled US-43d, 43 open-access ultrasound segmentation datasets, and adapted SAM~\cite{kirillov2023sam} to them.
-OpenUS~\cite{zheng2025openus} is a fully open-source foundation model pre-trained on over 300K public ultrasound images. It uses a VMamba backbone~\cite{liu2024vmamba} and combines masked image modeling with contrastive learning.
-UltraSAM3~\cite{xu2026ultrasam3} adapts SAM3 to ultrasound so that targets can be specified by text concepts.
-We use OpenUS features as a training loss and keep UltraSAM3 features, together with ImageNet features~\cite{he2016resnet}, for evaluation only, so that the loss and the metric never share an encoder.
+Speckle, low contrast and variation across organs and probes limit transfer from natural-image models.
+UltraSam~\cite{meyer2024ultrasam} adapts SAM~\cite{kirillov2023sam} to US-43d, a collection of 43 public datasets; OpenUS~\cite{zheng2025openus} pre-trains a VMamba~\cite{liu2024vmamba} on over 300K public images; and UltraSAM3~\cite{xu2026ultrasam3} adds text-concept prompting.
+We use OpenUS only in the loss, as an LPIPS-style~\cite{zhang2018lpips} feature term, and UltraSAM3 and ImageNet features~\cite{he2016resnet} only for evaluation, so the loss and the metric never share an encoder.
 
-\paragraph{Synthetic data for medical image segmentation.}
-Generated images are widely used to augment scarce labeled medical data~\cite{akbar2024brain}.
-Image fidelity, however, does not imply usefulness: Xing~\etal~\cite{xing2023beauty} found cases where lower-fidelity synthetic images helped downstream models more than realistic ones.
-We therefore report downstream segmentation alongside fidelity metrics such as KID~\cite{binkowski2018kid}.
-We also leverage an LPIPS-style feature loss for ultrasound images using the OpenUS encoder.
+\paragraph{Synthetic data for segmentation.}
+Synthetic images are widely used to augment scarce medical labels~\cite{akbar2024brain}, but fidelity does not guarantee usefulness~\cite{xing2023beauty}. We therefore report downstream segmentation alongside KID~\cite{binkowski2018kid}.
