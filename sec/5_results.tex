@@ -3,6 +3,20 @@
 
 \subsection{OpenUS lowers whole-image breast KID for the Stage A U-Net}
 
+\Cref{fig:stage-a-fills} illustrates the two U-Net variants on matched artificial holes.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/stage-a-completion.pdf}
+\caption{Stage A reconstruction on breast (top) and ovarian (bottom) validation scans.
+The gold outline on the original marks the lesion-shaped patch of observed tissue
+withheld from each method. All four columns show the same $64\times64$ crop
+and grayscale range within each row. The two rightmost columns compare the
+same U-Net architecture trained with pixel MSE alone and with the additional
+OpenUS perceptual loss.}
+\label{fig:stage-a-fills}
+\end{figure*}
+
 \begin{table}[t]
 \centering
 \small
@@ -106,20 +120,9 @@ error from 9.139 to 9.073, while masked MAE rose from 14.661 to 14.763
 (\cref{tab:ambient}). Both U-Nets outperformed Telea on all three metrics.
 \Cref{fig:stage-a-fills} shows two examples from this validation set.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/stage-a-completion.pdf}
-\caption{Stage A reconstruction on breast (top) and ovarian (bottom) validation scans.
-The gold outline on the original marks the lesion-shaped patch of observed tissue
-withheld from each method. All four columns show the same $64\times64$ crop
-and grayscale range within each row. The two rightmost columns compare the
-same U-Net architecture trained with pixel MSE alone and with the additional
-OpenUS perceptual loss.}
-\label{fig:stage-a-fills}
-\end{figure*}
-
 \todo{NullFlow on the same 37 cases at matched resolution, so the two models can be compared.}
 
+\FloatBarrier
 \subsection{Downstream segmentation}
 
 \begin{table}[t]
