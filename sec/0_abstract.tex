@@ -1,6 +1,5 @@
 \begin{abstract}
-Ultrasound is a highly versatile, cost-efficient, and fast mode of image acquisition. They are found ubiquitously in clinics and hospitals and carries a larger share of captures than even CT and MRI imaging modes. They do however suffer from difficulties in domain adaptation due to major differences in scanner mode settings and acquisition parameters between each insitutions/clinics.
-In this paper, we aim to improve the performance of SOTA ultrasound segmentation models by injecting the fine-tuning process with synthetically generated ultrasounds.
-We found that using an ultrasound-equivalent perceptual loss improved KID significantly.
-Augmenting few-shot fine-tuning with repainted synthetic pairs raised Dice on two of the three held-out targets (by up to 0.017).
+Differences in scanner settings and acquisition protocols complicate ultrasound segmentation across institutions. We evaluate whether synthetic ultrasound image--mask pairs improve few-shot segmentation on held-out targets.
+On nine held-out breast lesion frames, the U-Net trained with an OpenUS perceptual loss had lower whole-image KID than the MSE-only U-Net in both UltraSAM3 and ImageNet ResNet-50 feature spaces.
+Repainting lesions for few-shot fine-tuning increased Dice by up to 0.017, but no gain survived Holm correction within its target.
 \end{abstract}

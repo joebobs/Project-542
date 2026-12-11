@@ -3,7 +3,7 @@
 
 Adapting an open-source segmentation model to a scanner setting or acquisition modality absent from its training data requires either a few hand-annotated images or a strong zero-shot model. We hypothesize that a lesion synthesis model can reduce the number of such annotations and save clinicians valuable annotation time.
 
-The most extensive collection of ultrasound segmentation data, US43d~\cite{meyerUltraSamFoundationModel2025}, comprises 43 datasets, and the training data of open-source ultrasound foundation models largely overlap with it. We evaluate these models on datasets they were not trained on and attempt to improve their adaptation with generated training pairs.
+The most extensive collection of ultrasound segmentation data, US43d~\cite{meyerUltraSamFoundationModel2025}, comprises 43 datasets, and the training data of open-source ultrasound foundation models largely overlap with it. We evaluate few-shot segmentation on three held-out targets and attempt to improve their adaptation with generated training pairs.
 
 We repaint detected lesions in place, or first replace them with generated healthy tissue and then inject new lesions elsewhere (\cref{fig:pair-schematic}).
 
