@@ -3,11 +3,11 @@
 
 When a doctor wants to use an open-source model for a scanner setting or acquisition modality that was not present in the training data ...
 
-The most extensive collection of ultrasound segmentation data (US43d) comprises 43 datasets. The open-source foundation models are trained on this same dataset too. We evaluate how these models on datasets that they are not trained on originally and attempt to improve the adaptation performance using a generative formulation.
+The most extensive collection of ultrasound segmentation data (US43d) comprises 43 datasets. The open-source foundation models are trained on this same dataset too. We evaluate these models on datasets that they were not originally trained on and attempt to improve adaptation performance using a generative formulation.
 
-\todo{Paragraph 3: our approach.}
+We first inpaint tumors and lesions using a healthy-generated fill. Then we inpaint a tumor into a random patch of the healthy image to generate our synthetic data.
 
-\todo{Paragraph 4: key findings.}
+We observe that the 
 
 \paragraph{Contributions.}
 \begin{itemize}

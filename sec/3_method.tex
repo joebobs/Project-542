@@ -25,7 +25,7 @@ computed with a Jacobian--vector product; at $r=t$ it reduces to flow matching.
 Following NullFlow~\cite{shi_nullflow_2026}, let $M$ mark the known pixels and $P = I-M$ the hole. The source $x_0 = Mx_1 + P\epsilon$ is real outside the hole and noise inside it, so the velocity $v = P(x_1-\epsilon)$ lies in the hole. We minimise $\|P\,u_\theta(z_t,r,t) - \mathrm{sg}(u_{\text{tgt}})\|^2$ and sample with one call,
 $\hat{x} = x_0 + P\,u_\theta(x_0,0,1)$, which leaves the known pixels exactly unchanged.
 
-\paragraph{Stage A} learns healthy fill at $256\times256$, using holes taken from the corpus's lesion masks.
+\paragraph{Stage A} learns healthy fill at $256\times256$, using the ambient U-Net.
 \paragraph{Stage B} learns lesions. It adds a lesion-shape channel and a ring around the lesion, whose width scales with lesion size up to 12\,px, so the model can also change the surrounding tissue. Content tokens select \texttt{healthy} or a subtype (breast, thyroid, ovarian, liver), with an \texttt{unspecified} null token for classifier-free guidance.
 Half of the Stage-B samples replay Stage-A healthy fills, so the model keeps that ability.
 In both stages an OpenUS feature term with weight $\lambda=0.0019$ (about 3--4\% of the loss) counteracts the blur of the pixel objective. Our final model additionally conditions on four lesion attributes (contrast, area, compactness, heterogeneity) through a zero-initialised embedding.

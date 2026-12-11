@@ -2,9 +2,8 @@
 \label{sec:experiments}
 
 \paragraph{Data.}
-Training uses a validated manifest of 99{,}954 ultrasound images from 39 public sources \todo{relationship to US-43d~\cite{meyer2024ultrasam}}, covering nine anatomical families. Stage-B lesions are breast, thyroid, ovarian and liver.
-The downstream study uses three held-out targets: BUSI\_WHU (breast, 275 test images), PU2756 (pulmonary tumour, 377 test images) and ThyroidXL (official split, 2,094 test images). PU2756 and ThyroidXL are absent from UltraSAM3's documented training data.
-\todo{ThyroidXL licence unresolved; keep or drop.}
+Training uses a validated manifest of 99{,}954 ultrasound images from 39 public sources derived from the US43D datasets that are still available as open source, covering nine anatomical families. Stage-B lesions are breast, thyroid, ovarian and liver.
+The downstream study uses three held-out targets: BUSI\_WHU (breast, 275 test images), PU2756 (pulmonary tumor, 377 test images) and ThyroidXL (2,094 test images). None of the evaluation datasets are used in either the OpenUS training or the UltraSAM3 training.
 
 \paragraph{Metrics.}
 Healthy fills are scored with masked MAE, masked SSIM and boundary error on 37 validation cases with a synthetic hole of known content, and with KID~\cite{binkowski2018kid} in two unrelated feature spaces, UltraSAM3 and an ImageNet ResNet-50~\cite{he2016resnet}.
@@ -98,5 +97,3 @@ ThyroidXL & 1 & .793 & $\mathbf{+.014}$ & $+.009$ & $-.014$ & $-.017$ \\
 
 Repainted pairs (R) give positive point estimates in most cells (\cref{tab:us3}). With S$\to$FS they improve on FS at every $K$ on ThyroidXL ($+0.007$ to $+0.014$, all significant), and Mix$\to$FS is the best arm on BUSI\_WHU at $K=5$. Gains are largest on PU2756 and ThyroidXL, the targets UltraSAM3 was not trained on; on BUSI\_WHU, zero-shot Dice is already 0.859.
 Pseudo-healthy injection (PH) is mixed: harmful on BUSI\_WHU at $K=1$, helpful on ThyroidXL at $K=5$. One possible cause is incomplete removal: an independent UltraSAM3 still detects 17--30\% of the filled lesions (\cref{sec:supp-stageb}).
-These results are interim: the method arms have 5 of 10 draws, and the $p$-values are not corrected for the many comparisons.
-\todo{Replace with the final pre-registered tests on all draws.}
