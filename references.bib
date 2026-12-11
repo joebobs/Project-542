@@ -1,4 +1,33 @@
 
+@misc{shi_nullflow_2026,
+	title = {{NullFlow}: {One}-{Step} {Generative} {Reconstruction}},
+	shorttitle = {{NullFlow}},
+	url = {http://arxiv.org/abs/2606.22696},
+	doi = {10.48550/arXiv.2606.22696},
+	abstract = {We propose NullFlow, a principled framework for one-step generative image reconstruction. Our key idea is to confine the generative flow to a measurement-consistent subspace. Because the flow never leaves this subspace, NullFlow needs no separate data-fidelity corrections, unlike existing solvers. NullFlow samples in a single network evaluation by learning the flow's average velocity, avoiding the step-by-step integration of the traditional flow matching methods. We prove that the average velocity of this constrained flow provides a consistent training objective for learning a one-step posterior sampler. We empirically demonstrate on image inpainting and accelerated MRI that NullFlow matches state-of-the-art diffusion solvers while cutting inference from hundreds of network evaluations to one. Code is available at https://github.com/uw-cig/NullFlow.},
+	urldate = {2026-12-11},
+	publisher = {arXiv},
+	author = {Shi, Xiao and Chandler, Edward P. and Park, Chicago Y. and Shoushtari, Shirin and Kamilov, Ulugbek S.},
+	month = nov,
+	year = {2026},
+	note = {arXiv:2606.22696 [cs.CV]},
+	keywords = {Computer Science - Computer Vision and Pattern Recognition},
+}
+
+@misc{geng_mean_2025,
+	title = {Mean {Flows} for {One}-step {Generative} {Modeling}},
+	url = {http://arxiv.org/abs/2505.13447},
+	doi = {10.48550/arXiv.2505.13447},
+	abstract = {We propose a principled and effective framework for one-step generative modeling. We introduce the notion of average velocity to characterize flow fields, in contrast to instantaneous velocity modeled by Flow Matching methods. A well-defined identity between average and instantaneous velocities is derived and used to guide neural network training. Our method, termed the MeanFlow model, is self-contained and requires no pre-training, distillation, or curriculum learning. MeanFlow demonstrates strong empirical performance: it achieves an FID of 3.43 with a single function evaluation (1-NFE) on ImageNet 256x256 trained from scratch, significantly outperforming previous state-of-the-art one-step diffusion/flow models. Our study substantially narrows the gap between one-step diffusion/flow models and their multi-step predecessors, and we hope it will motivate future research to revisit the foundations of these powerful models.},
+	urldate = {2026-12-11},
+	publisher = {arXiv},
+	author = {Geng, Zhengyang and Deng, Mingyang and Bai, Xingjian and Kolter, J. Zico and He, Kaiming},
+	month = may,
+	year = {2025},
+	note = {arXiv:2505.13447 [cs.LG]},
+	keywords = {Computer Science - Computer Vision and Pattern Recognition, Computer Science - Machine Learning},
+}
+
 @misc{zhang_unreasonable_2018,
 	title = {The {Unreasonable} {Effectiveness} of {Deep} {Features} as a {Perceptual} {Metric}},
 	url = {http://arxiv.org/abs/1801.03924},
