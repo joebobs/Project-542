@@ -50,7 +50,7 @@ only over $S\setminus L$, so copying visible pixels cannot improve the
 validation score.
 
 \subsection{MeanFlow background}
-MeanFlow~\cite{geng2025meanflow} trains a network $u_\theta(z, r, t)$ to predict the \emph{average} velocity over the interval $[r, t]$, rather than the instantaneous velocity $v(z, t)$. One step can therefore cross the whole path: sampling evaluates $u_\theta(z, 0, 1)$ once.
+MeanFlow~\cite{geng2025meanflow} trains a network $u_\theta(z, r, t)$ to predict the \emph{average} velocity over the interval $[r, t]$, rather than the instantaneous velocity $v(z, t)$. One step can therefore navigate the whole flow path: sampling evaluates $u_\theta(z, 0, 1)$ once.
 The training target follows from the MeanFlow identity
 \begin{equation}
 u_{\text{tgt}} = v - (t - r)\,\tfrac{d}{dt}u_\theta(z_t, r, t),
@@ -65,8 +65,8 @@ NullFlow~\cite{shi2026nullflow} treats inpainting as a linear inverse problem.
 Let $M$ be the diagonal mask of known pixels and $P = I - M$ the hole.
 In the general setting, $P = I - A^\dagger A$ projects onto the null space of the measurement operator $A$ (what the measurement cannot see), and $A^\dagger y$ is the row-space part that the measurement fixes.
 
-\paragraph{Training.}
-Draw $x_1$ from the data, $M$ from a hole sampler and $\epsilon \sim \mathcal{N}(0, I)$.
+\paragraph{Training the NullFlow}
+Draw $x_1$ from the data, $M$ from an atlas of hole shapes (from train data's segmentation masks) and $\epsilon \sim \mathcal{N}(0, I)$.
 The source is real outside the hole and noise inside it, $x_0 = M x_1 + P\epsilon$.
 With $(r,t) \sim p(r,t)$ and $z_t = (1-t)\,x_0 + t\,x_1$, the velocity $v = x_1 - x_0 = P(x_1 - \epsilon)$ lies entirely in the hole.
 The loss is
@@ -77,9 +77,9 @@ with $u_{\text{tgt}}$ from \cref{eq:meanflow} and $\mathrm{sg}$ the stop-gradien
 
 \paragraph{Sampling (one network call).}
 Set $x_0 = M y + P\epsilon$ and return $\hat{x} = x_0 + P\,u_\theta(x_0, 0, 1)$.
-Noise enters only in the hole and every update is multiplied by $P$, so $M\hat{x} = My$ exactly: visible tissue never changes.
+Noise enters only in the hole and every update is multiplied by $P$, so $M\hat{x} = My$ exactly. This mechanistically ensures that the output onlt traverses along the null space P.
 
-\todo{Backbone: VMamba, configuration, parameter count. Observed pixels verified bit-identical by assertion.}
+\todo{parameter count}
 
 \subsection{Two-stage MeanFlow training at $256 \times 256$}
 \paragraph{Stage A: healthy tissue.}
