@@ -1,11 +1,32 @@
 \section{Related Work}
 \label{sec:related}
 
+\paragraph{Learning to fill missing tissue.}
+RePaint uses a pretrained image diffusion model and repeatedly conditions its
+reverse process on the observed pixels~\cite{lugmayr2022repaint}.
+Ambient Diffusion addresses a different source of missing information:
+training images may themselves be partially observed. Daras et
+al.~\cite{daras2023ambient} apply a second corruption and supervise the
+prediction with measurements available before that corruption. This idea
+fits ultrasound healthy-tissue completion: the lesion obscures the target
+anatomy, while an artificial hole lets us withhold tissue whose intensity we
+know. Our Stage~A uses this supervision with a single clean-image prediction
+at inference.
+
+\paragraph{Architectures for completion.}
+U-Net combines multiscale context with high-resolution encoder features
+through skip connections~\cite{ronneberger2015unet}. These connections give
+the decoder direct access to structures along the hole boundary. Diffusion
+Transformers use attention over patch tokens with timestep conditioning
+~\cite{peebles2023dit}. Our comparison applies this design directly to
+ultrasound pixels, allowing each patch to attend to the full field of view
+under the same masking scheme and loss as the convolutional model.
+
 \paragraph{Diffusion and flow models.}
 \todo{DDPM, score-based models, flow matching, rectified flow, MeanFlow \cite{TODO_meanflow}.}
 
 \paragraph{Diffusion- and flow-based inpainting.}
-\todo{RePaint, conditional inpainting, NullFlow \cite{TODO_nullflow} (our input path; vendored at commit 81ec32b, MIT), SNaP.}
+\todo{NullFlow \cite{TODO_nullflow} (our input path; vendored at commit 81ec32b, MIT), SNaP.}
 
 \paragraph{Ultrasound foundation models.}
 \todo{OpenUS \cite{TODO_openus}, UltraSAM3 \cite{TODO_ultrasam3}.}
