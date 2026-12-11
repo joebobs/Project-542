@@ -16,13 +16,13 @@ Checkpoints are selected on the error over $S\setminus L$ alone, so copying visi
 
 \subsection{One-step inpainting with MeanFlow}
 \label{sec:meanflow}
-MeanFlow~\cite{geng2025meanflow} trains $u_\theta(z, r, t)$ to predict the average velocity over $[r,t]$, so that a single evaluation $u_\theta(z,0,1)$ crosses the whole path. Its target is
+MeanFlow~\cite{geng_mean_2025} trains $u_\theta(z, r, t)$ to predict the average velocity over $[r,t]$, so that a single evaluation $u_\theta(z,0,1)$ crosses the whole path. Its target is
 \begin{equation}
 u_{\text{tgt}} = v - (t - r)\,\tfrac{d}{dt}u_\theta(z_t, r, t),
 \label{eq:meanflow}
 \end{equation}
 computed with a Jacobian--vector product; at $r=t$ it reduces to flow matching.
-Following NullFlow~\cite{shi2026nullflow}, let $M$ mark the known pixels and $P = I-M$ the hole. The source $x_0 = Mx_1 + P\epsilon$ is real outside the hole and noise inside it, so the velocity $v = P(x_1-\epsilon)$ lies in the hole. We minimise $\|P\,u_\theta(z_t,r,t) - \mathrm{sg}(u_{\text{tgt}})\|^2$ and sample with one call,
+Following NullFlow~\cite{shi_nullflow_2026}, let $M$ mark the known pixels and $P = I-M$ the hole. The source $x_0 = Mx_1 + P\epsilon$ is real outside the hole and noise inside it, so the velocity $v = P(x_1-\epsilon)$ lies in the hole. We minimise $\|P\,u_\theta(z_t,r,t) - \mathrm{sg}(u_{\text{tgt}})\|^2$ and sample with one call,
 $\hat{x} = x_0 + P\,u_\theta(x_0,0,1)$, which leaves the known pixels exactly unchanged.
 
 \paragraph{Stage A} learns healthy fill at $256\times256$, using holes taken from the corpus's lesion masks.
