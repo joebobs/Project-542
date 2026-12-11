@@ -1,6 +1,8 @@
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
+\paragraph{Fidelity is not usefulness.} Fidelity metrics improve, but synthetic pairs do not yet raise segmentation Dice (\cref{tab:downstream}). Downstream utility is what decides whether the method is worthwhile.
+
 \paragraph{Checkpoint noise.} Diversity and spectrum vary substantially between nearby checkpoints, and two single-checkpoint conclusions reversed once values were averaged across checkpoints. The likely cause is the absence of a weight EMA. \todo{Update if an EMA or SWA is added.}
 
 \paragraph{One run per arm.} Seed variance is unknown. The reported error bars measure estimator noise only.

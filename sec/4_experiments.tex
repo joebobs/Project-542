@@ -2,7 +2,8 @@
 \label{sec:experiments}
 
 \subsection{Data}
-The corpus is a validated, versioned manifest of 99{,}954 unique images, checked by 26 automated tests.
+We use ultrasound because it combines a large corpus with scarce lesions: many anatomical regions are missing, and lesion annotations are rare.
+The corpus (US43d, after OpenUS~\cite{zheng2025openus}) is a validated, versioned manifest of 99{,}954 unique images, checked by 26 automated tests, covering breast, thyroid, ovarian and liver scans. \todo{Other organs in the corpus.}
 Evaluation uses a separate 793-image hand-QC set.
 BUSI\_WHU is held out entirely as the external breast test set.
 \todo{Source datasets per organ, splits and preprocessing; see the earlier data handoff.}
@@ -31,4 +32,6 @@ No weight EMA is used. \todo{Update if an EMA is added before submission.}
 \paragraph{Spectrum level.} Real-data reference is 0.3504 (Stage A) and 0.3671 (Stage B). This metric ignores absolute brightness.
 \paragraph{PSNR.} Reported as a secondary metric. It favours the conditional mean.
 \paragraph{Metric budget.} OpenUS is used only in the loss. Nakagami statistics and a real-vs-synthetic discriminator are reserved for evaluation. \todo{Report these if computed.}
-\paragraph{Downstream segmentation.} \todo{Protocol: segmenter, few-shot regimes, BUSI\_WHU class-stratified draws, metric (Dice).}
+\paragraph{Ambient U-Net comparison.} 37 validation cases at $128 \times 128$ (12 breast, 11 liver, 2 ovarian, 12 thyroid), each with one depth-matched synthetic hole. We report masked MAE, masked SSIM and boundary error. MAE and boundary error are on the 0--255 scale. The classical baseline is Telea inpainting~\cite{telea2004inpainting}. \todo{Definition of boundary error.}
+
+\paragraph{Downstream segmentation.} A frozen DINOv2 ViT-S~\cite{oquab2024dinov2} with a $1{\times}1$ head is trained on $N \in \{10, 25\}$ real images, with or without $\times 10$ synthetic pairs. It is tested on 275 images and reported as mean Dice over 3 draws $\times$ 3 seeds. \todo{Test-set source (BUSI\_WHU?); which generator and checkpoint produced the synthetic pairs; class-stratified draws.}

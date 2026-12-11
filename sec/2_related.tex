@@ -2,16 +2,31 @@
 \label{sec:related}
 
 \paragraph{Diffusion and flow models.}
-\todo{DDPM, score-based models, flow matching, rectified flow, MeanFlow \cite{TODO_meanflow}.}
+Denoising diffusion models~\cite{ho2020ddpm} generate images by reversing a gradual noising process, which typically takes tens to hundreds of network evaluations.
+Flow matching~\cite{lipman2023flow} and rectified flow~\cite{liu2023rectified} instead regress a velocity field that transports noise to data along simple paths.
+Several approaches reduce generation to few or one step: consistency models~\cite{song2023consistency} map points on the diffusion step trajectory to its endpoint, and shortcut models~\cite{frans2025shortcut} condition on the step size.
+MeanFlow~\cite{geng2025meanflow} learns the \emph{average} velocity over an interval and derives a training target from an identity linking average and instantaneous velocity. It needs no pre-trained teacher and samples in one evaluation.
 
-\paragraph{Diffusion- and flow-based inpainting.}
-\todo{RePaint, conditional inpainting, NullFlow \cite{TODO_nullflow} (our input path; vendored at commit 81ec32b, MIT), SNaP.}
+\paragraph{Generative inpainting and inverse problems.}
+Inpainting is a linear inverse problem: the mask fixes the observed pixels (the row space of the measurement operator) and leaves the hole (its null space) undetermined.
+Classical methods such as Telea's fast-marching algorithm~\cite{telea2004inpainting} propagate surrounding intensities into the hole. They produce smooth fills without texture.
+Alternatively, diffusion priors fill the hole with sampled content. RePaint~\cite{lugmayr2022repaint} resamples an unconditional model, while DDRM~\cite{kawar2022ddrm}, DPS~\cite{chung2023dps} and DDNM~\cite{wang2023ddnm} steer sampling towards measurement consistency; DDNM does this by explicitly refining only the null-space component.
+All of these need many network evaluations, and most keep the observed pixels only approximately.
+NullFlow~\cite{shi2026nullflow} restricts a MeanFlow to the null space of the operator. Observed pixels are therefore reproduced exactly, with no projection step, and reconstruction takes one network call. SNaP~\cite{shoushtari2026snap} extends this to noisy measurements. We adopt NullFlow's formulation for both of our inpainting tasks.
+
+\paragraph{Learning from incomplete data.}
+Ambient diffusion~\cite{daras2023ambient} trains generative models from corrupted observations alone by further masking the corrupted input and supervising only the pixels that were observed.
+This setting fits lesion removal, where the healthy tissue under a real lesion or markings and text on the images are never observed. We use an ambient-style U-Net as a baseline (\cref{sec:ambient}).
 
 \paragraph{Ultrasound foundation models.}
-\todo{OpenUS \cite{TODO_openus}, UltraSAM3 \cite{TODO_ultrasam3}.}
+Ultrasound differs from natural images: speckle, low contrast, and strong variation across organs, probes, and protocols all make transfer from ImageNet-pretrained models unreliable.
+UltraSam~\cite{meyer2024ultrasam} assembled US-43d, 43 open-access ultrasound segmentation datasets, and adapted SAM~\cite{kirillov2023sam} to them.
+OpenUS~\cite{zheng2025openus} is a fully open-source foundation model pre-trained on over 300K public ultrasound images. It uses a VMamba backbone~\cite{liu2024vmamba} and combines masked image modeling with contrastive learning.
+UltraSAM3~\cite{xu2026ultrasam3} adapts SAM3 to ultrasound so that targets can be specified by text concepts.
+We use OpenUS features as a training loss and keep UltraSAM3 features, together with ImageNet features~\cite{he2016resnet}, for evaluation only, so that the loss and the metric never share an encoder.
 
-\paragraph{Synthetic data for medical segmentation.}
-\todo{Lesion synthesis and augmentation; ``The Beauty or the Beast'' \cite{TODO_beauty_or_beast}.}
-
-\paragraph{Perceptual and feature losses.}
-\todo{LPIPS and feature matching; the risk that a loss and an evaluation metric share an encoder family.}
+\paragraph{Synthetic data for medical image segmentation.}
+Generated images are widely used to augment scarce labeled medical data~\cite{akbar2024brain}.
+Image fidelity, however, does not imply usefulness: Xing~\etal~\cite{xing2023beauty} found cases where lower-fidelity synthetic images helped downstream models more than realistic ones.
+We therefore report downstream segmentation alongside fidelity metrics such as KID~\cite{binkowski2018kid}.
+We also leverage an LPIPS-style feature loss for ultrasound images using the OpenUS encoder.

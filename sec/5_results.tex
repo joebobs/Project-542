@@ -46,8 +46,48 @@ B@6,262, only 583 steps after branching, already scores 0.00125.
 All six assertion counters stayed at zero over 9{,}527 steps.
 The residual fell from 0.0127 to 0.0061 and Stage-B PSNR rose from 18.5 to 19.7. Stage-A replay PSNR held near 20.0 (A: 20.28), so there is no clear forgetting.
 The spectrum level stayed at 0.48--0.55 (final 0.510) against a truth level of 0.3671: plain MeanFlow does not fix the blur.
-\todo{SB + OpenUS results, if run.} \todo{Figure: injection and pseudo-healthy removal per subtype.}
+Qualitatively, injected breast and ovarian lesions are clearly hypoechoic; thyroid and liver injections are weak. Removal is only partial.
+\todo{Reconcile with the 4 Dec handoff, which judged removal clean. Which checkpoint?}
+\todo{SB + OpenUS results, if run.} \todo{Figure: injection and removal per subtype.}
 \todo{Embedding distances between \texttt{healthy} and \texttt{unspecified}.}
 
+\subsection{Ambient U-Net vs.\ classical inpainting}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Method & MAE $\downarrow$ & SSIM $\uparrow$ & Boundary $\downarrow$ \\
+\midrule
+Telea                  & 17.638 & 0.560 & 12.088 \\
+Ambient U-Net, MSE only & 14.170 & 0.606 & 8.831 \\
+\bottomrule
+\end{tabular}
+\caption{Masked inpainting error on 37 validation cases at $128 \times 128$. MAE and boundary error use the 0--255 scale.}
+\label{tab:ambient}
+\end{table}
+
+The ambient U-Net beats Telea on all three metrics (\cref{tab:ambient}).
+\todo{Qualitative figure: the relocated hole (blue) next to the original lesion, which remains visible.}
+\todo{NullFlow on the same 37 cases at matched resolution, so the two models can be compared.}
+
 \subsection{Downstream segmentation}
-\todo{The main result. Not yet measured.}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Training data & $N{=}10$ & $N{=}25$ \\
+\midrule
+Real only        & 0.59\,$\pm$\,0.04 & 0.66\,$\pm$\,0.01 \\
++ synthetic $\times 10$ & 0.60\,$\pm$\,0.04 & 0.65\,$\pm$\,0.02 \\
+\bottomrule
+\end{tabular}
+\caption{Lesion segmentation Dice ($\uparrow$). Frozen DINOv2 ViT-S with a $1{\times}1$ head, 275 test images, 3 draws $\times$ 3 seeds.}
+\label{tab:downstream}
+\end{table}
+
+Adding synthetic pairs does not yet improve segmentation (\cref{tab:downstream}): the differences are within the error bars.
+\todo{Update after more NullFlow training steps, a weight EMA and the OpenUS term in Stage B.}
