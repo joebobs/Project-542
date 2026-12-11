@@ -1,13 +1,13 @@
 \section{Introduction}
 \label{sec:intro}
 
-When a doctor wants to use an open-source model for a scanner setting or acquisition modality that was not present in the training data ...
+Adapting an open-source segmentation model to a scanner setting or acquisition modality absent from its training data requires either a few hand-annotated images or a strong zero-shot model. We hypothesize that a lesion synthesis model can reduce the number of such annotations and save clinicians valuable annotation time.
 
-The most extensive collection of ultrasound segmentation data (US43d) comprises 43 datasets. The open-source foundation models are trained on this same dataset too. We evaluate these models on datasets that they were not originally trained on and attempt to improve adaptation performance using a generative formulation.
+The most extensive collection of ultrasound segmentation data, US43d~\cite{meyerUltraSamFoundationModel2025}, comprises 43 datasets, and the training data of open-source ultrasound foundation models largely overlap with it. We evaluate these models on datasets they were not trained on and attempt to improve their adaptation with generated training pairs.
 
-We first inpaint tumors and lesions using a healthy-generated fill. Then we inpaint a tumor into a random patch of the healthy image to generate our synthetic data.
+We repaint detected lesions in place, or first replace them with generated healthy tissue and then inject new lesions elsewhere (\cref{fig:pair-schematic}).
 
-We observe that the 
+We observe that KID improves when training with an LPIPS-style OpenUS feature loss, and that the synthetic pairs improve few-shot Dice on 2 of the 3 targets, though not significantly after correction for multiple comparisons.
 
 \paragraph{Contributions.}
 \begin{itemize}

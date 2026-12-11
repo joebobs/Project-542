@@ -12,10 +12,13 @@ Boundary error is the absolute error in signed intensity differences across the 
 The whole-frame KID in \cref{tab:ambient} uses a cubic kernel with equal weights per pair of manifest groups, excluding same-group pairs; an image-level U-statistic gave the same ranking for the OpenUS U-Net.
 
 \paragraph{MeanFlow.}
-All runs use one A100-80GB, micro-batch 8 at 256\,px (56.3\,GB peak, as the JVP roughly doubles activation memory). \todo{Optimizer, learning rate, effective batch size, $c$ and $p$ of the adaptive weight.}
+All runs use one A100-80GB, micro-batch 8 at 256\,px (56.3\,GB peak, as the JVP roughly doubles activation memory). Training uses AdamW ($\beta=(0.9,0.95)$, no weight decay, gradient clipping at 1.0) with a constant learning rate of $10^{-4}$ and an effective batch of 64 (micro-batch 8, 8 accumulation steps). The adaptive loss weight is $(m/m_{\text{ref}}+c)^{-p}$ with $c=10^{-3}$, $p=1$, and $m_{\text{ref}}$ a running mean of the residual $m$ (decay 0.99 per optimizer step).
 Arm A trains plain MeanFlow from scratch to step 5{,}679. AC continues it unchanged, B adds the OpenUS term, and C adds a radial power-spectrum term, which matched its target spectrum but worsened KID and was dropped.
 Stage B: SB fine-tunes A with plain MeanFlow. SBO-B and SBO-B3 continue B with $\lambda$ and $3\lambda$ for 9{,}527 steps, and SBA adds attribute conditioning to SBO-B3 for 9{,}527 more steps. From SBO-B onward we evaluate an EMA of the weights (decay 0.998), which roughly halves crop KID relative to the raw weights.
 Each arm was run once.
+
+\paragraph{UltraSAM3 fine-tuning.}
+We train the transformer encoder (9.5M), decoder (11.6M), segmentation head (2.3M) and scoring head (1.2M), 24.5M parameters in total, with AdamW (weight decay 0.1, none on biases and norms), gradient clipping at 0.1, bf16 and batch 8. The vision backbone, language encoder and geometry encoder (8.2M) stay frozen; training the geometry encoder as well would give the 32.7M reported for UltraSAM3's own fine-tuning recipe. The schedule is inverse-square-root with 20 warm-up steps and timescale 20, followed by a linear cool-down over the last 20 steps of each stage. Synthetic stages use half the FS learning rate; in mixed stages real and synthetic samples get absolute loss weights 1.0 and 0.3.
 
 \section{Stage-B lesions}
 \label{sec:supp-stageb}
@@ -63,25 +66,25 @@ FS (Dice) & 0.855 & 0.859 & 0.860 & 0.720 & 0.728 & 0.738 & 0.793 & 0.807 & 0.80
 \midrule
 FS-long        & $\mathbf{-.0025}$ & $-.0008$ & $-.0007$ & $+.0028$ & $+.0025$ & $\mathbf{+.0026}$ & $-.0001$ & $+.0013$ & $\mathbf{+.0022}$ \\
 PL-Mix         & $\mathbf{+.0046}$ & $+.0013$ & $+.0016$ & $\mathbf{+.0091}$ & $+.0036$ & $\mathbf{+.0060}$ & $+.0010$ & $+.0002$ & $+.0005$ \\
-R:S$\to$FS     & $+.0001$ & $-.0034$ & $+.0009$ & $+.0165$ & $+.0055$ & $+.0089$ & $\mathbf{+.0138}$ & $\mathbf{+.0069}$ & $\mathbf{+.0105}$ \\
-R:Mix$\to$FS   & $+.0063$ & $+.0095$ & $\mathbf{+.0058}$ & $+.0128$ & $-.0020$ & $+.0027$ & $+.0086$ & $+.0001$ & $+.0037$ \\
+R:S$\to$FS     & $-.0039$ & $\mathbf{-.0062}$ & $-.0003$ & $+.0165$ & $+.0055$ & $+.0089$ & $\mathbf{+.0138}$ & $\mathbf{+.0069}$ & $\mathbf{+.0105}$ \\
+R:Mix$\to$FS   & $+.0050$ & $+.0017$ & $+.0036$ & $+.0128$ & $-.0020$ & $+.0027$ & $+.0086$ & $+.0001$ & $+.0037$ \\
 R-nocol:S$\to$FS   & -- & -- & -- & $+.0110$ & $\mathbf{+.0063}$ & $+.0098$ & -- & -- & -- \\
 R-nocol:Mix$\to$FS & -- & -- & -- & $-.0049$ & $-.0087$ & $-.0108$ & -- & -- & -- \\
-PH:S$\to$FS    & $\mathbf{-.0203}$ & $-.0133$ & $-.0026$ & -- & -- & -- & $-.0137$ & $-.0130$ & $+.0097$ \\
-PH:Mix$\to$FS  & $-.0109$ & $+.0007$ & $+.0039$ & -- & -- & -- & $-.0173$ & $+.0003$ & $\mathbf{+.0144}$ \\
+PH:S$\to$FS    & $\mathbf{-.0191}^{\dagger}$ & $\mathbf{-.0130}$ & $-.0024$ & -- & -- & -- & $-.0137$ & $-.0130$ & $+.0097$ \\
+PH:Mix$\to$FS  & $\mathbf{-.0106}$ & $-.0048$ & $+.0028$ & -- & -- & -- & $-.0173$ & $+.0003$ & $\mathbf{+.0144}$ \\
 \bottomrule
 \end{tabular}
-\caption{UltraSAM3 few-shot segmentation with controls (interim). First row: FS test Dice; other rows: paired difference from FS over shared draws. FS-long trains FS for as many steps as the longest synthetic arm; PL-Mix uses UltraSAM3's own masks on the unlabelled images without generation; R-nocol omits the posterior column. Bold: $p<0.05$, paired $t$-test, unadjusted. Controls use 10 draws (ThyroidXL 5); method arms 5 (BUSI\_WHU $K{=}1$ R arms 8). Zero-shot test Dice: BUSI\_WHU 0.859, PU2756 0.571.}
+\caption{UltraSAM3 few-shot segmentation with controls (interim). First row: FS test Dice; other rows: paired difference from FS over shared draws. FS-long trains FS for as many steps as the longest synthetic arm; PL-Mix uses UltraSAM3's own masks on the unlabelled images without generation; R-nocol omits the posterior column. Bold: $p<0.05$, paired $t$-test, unadjusted; $^{\dagger}$: survives Holm correction over the 33 tests of the target. Controls use 10 draws (ThyroidXL 5). Method arms: BUSI\_WHU 10 draws at $K\in\{1,3\}$ and 5 for all other results in the table. Zero-shot test Dice: BUSI\_WHU 0.859, PU2756 0.571, ThyroidXL 0.773.}
 \label{tab:us3-full}
 \end{table*}
 
-\Cref{tab:us3-full} adds two controls. FS-long checks that gains are not just from more training steps; PL-Mix checks how much comes from the unlabelled target images alone.
+\Cref{tab:us3-full} adds two controls. FS-long checks that gains are not just from more training steps; PL-Mix checks how much comes from the unlabelled target images alone. Compared directly with PL-Mix, R differs by at most $\pm0.013$ Dice and no difference survives Holm correction (largest: ThyroidXL $K=1$ S$\to$FS, $+0.0127$, $p=0.016$, adjusted 0.094). We therefore cannot yet separate the contribution of the generator from that of the unlabelled images.
 
-\section{Healthy inpainting examples}
-\begin{figure*}[h]
-  \centering
-  \fbox{\parbox[c][6cm][c]{0.95\linewidth}{\centering \todo{Healthy-fill figure: input with hole, fill, original, per organ.}}}
-  % \includegraphics[width=\linewidth]{figures/healthy_fills.pdf}
-  \caption{Stage-A healthy fills from the MeanFlow model (one network call, EMA weights). \todo{Columns, organs, checkpoint.}}
-  \label{fig:healthy_fills}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.32\linewidth]{figures/synthetic_pairs_BUSI_WHU.pdf}\hfill
+\includegraphics[width=0.32\linewidth]{figures/synthetic_pairs_PU2756.pdf}\hfill
+\includegraphics[width=0.32\linewidth]{figures/synthetic_pairs_ThyroidXL.pdf}
+\caption{Synthetic pairs for BUSI\_WHU, PU2756 and ThyroidXL ($K=5$, draw 0): three R and three PH examples each, showing the original, the generated image, and the label (red) with ignored regions (cyan). SBA, EMA weights, step 30{,}575, one network call. The PU2756 PH examples come from a test set outside the final arm set.}
+\label{fig:pairs}
 \end{figure*}

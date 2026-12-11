@@ -1,10 +1,11 @@
 \section{Discussion and Conclusion}
 \label{sec:discussion}
 An OpenUS feature loss consistently made fills more realistic, for the ambient U-Net and for MeanFlow, and in feature spaces that share nothing with OpenUS.
-Better fidelity, however, translated only partly into better segmentation. Repainting detected lesions helped most on targets the segmenter had not seen, while removing and re-injecting lesions did not help reliably.
+Better fidelity, however, translated only partly into better segmentation. Repainting detected lesions gave positive point estimates on the targets the segmenter had not seen, but no gain survives correction for multiple comparisons, while removing and re-injecting lesions did not help reliably.
 Part of the benefit may come from the unlabelled target images themselves: using UltraSAM3's own masks on them, without generation, also helps at some $K$ (\cref{sec:supp-downstream}).
 
 \paragraph{Limitations.}
-Each generator was trained once, and the MeanFlow comparisons branch from a shared checkpoint, so they measure fine-tuning effects and not seed variance. MeanFlow KID scores healthy fills, not lesions. The downstream results are interim and uncorrected for multiple comparisons.
+Each generator was trained once, and the MeanFlow comparisons branch from a shared checkpoint, so they measure fine-tuning effects and not seed variance. MeanFlow KID scores healthy fills, not lesions. In the downstream results after Holm correction only the PH loss on BUSI\_WHU at $K=1$ remains significant.
 
-\todo{Conclusion: one or two sentences once the final downstream tests are in.}
+\paragraph{Conclusion.}
+An ultrasound perceptual loss reliably makes one-step inpainting more realistic, but realism alone did not translate into a significant segmentation gain for a strong foundation model. Repainting followed by few-shot fine-tuning trended positive on the two targets with the most headroom (lower zero-shot Dice) and not on the near-saturated breast target; with three targets and corrected tests, this remains a hypothesis to test with more draws and targets.

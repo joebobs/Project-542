@@ -4,8 +4,8 @@
 
 %%%%%%%%% PAPER TYPE  - PLEASE UPDATE FOR FINAL VERSION
 % \usepackage{cvpr}              % To produce the CAMERA-READY version
-\usepackage[review]{cvpr}      % To produce the REVIEW version
-% \usepackage[pagenumbers]{cvpr} % To force page numbers, e.g. for an arXiv version
+\usepackage[pagenumbers]{cvpr}  % non-anonymous: shows authors
+% \usepackage[review]{cvpr}      % REVIEW version (hides authors)
 
 % Import additional packages in the preamble file, before hyperref
 \input{preamble}
@@ -25,9 +25,15 @@
 \title{One-Step Ultrasound Inpainting with Ambient Diffusion and MeanFlow}
 
 %%%%%%%%% AUTHORS - PLEASE UPDATE
-\author{\todo{Author names}\\
-\todo{Institution}\\
-{\tt\small \todo{email}}
+\author{Joe Bobby\thanks{Equal contribution.}\\
+Department of ECE, Rice University\\
+PhD student \\
+{\tt\small jb302@rice.edu}
+\and
+Yixing Liu\footnotemark[1]\\
+Department of ECE, Rice University\\
+Master's student \\
+{\tt\small yl366@rice.edu}
 }
 
 \begin{document}

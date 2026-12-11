@@ -8,7 +8,7 @@ The downstream study uses three held-out targets: BUSI\_WHU (breast, 275 test im
 \paragraph{Metrics.}
 Healthy fills are scored with masked MAE, masked SSIM and boundary error on 37 validation cases with a synthetic hole of known content, and with KID~\cite{binkowski2018kid} in two unrelated feature spaces, UltraSAM3 and an ImageNet ResNet-50~\cite{he2016resnet}.
 MeanFlow KID is computed on 224\,px crops of 1,000 held-out images with a fixed hole, identical across models; the error bars are bootstrap estimates.
-For the downstream task, UltraSAM3 is fine-tuned with its encoders frozen on $K\in\{1,3,5\}$ labelled target images (FS: 200 steps, learning rate $10^{-5}$), with or without synthetic pairs made from 200 unlabelled target images. Synthetic pairs enter either as a stage before FS (S$\to$FS) or mixed with the real images (Mix$\to$FS). We report test Dice over 10 draws with paired $t$-tests against FS.
+For the downstream task, UltraSAM3 is fine-tuned with its encoders frozen on $K\in\{1,3,5\}$ labelled target images (FS: 200 steps, learning rate $10^{-5}$), with or without synthetic pairs made from 200 unlabelled target images. Synthetic pairs enter either as a stage before FS (S$\to$FS) or mixed with the real images (Mix$\to$FS). We report test Dice over 10 draws with paired $t$-tests against FS, Holm-adjusted within each target.
 Training details are in \cref{sec:supp-training}.
 
 \subsection{Healthy fill}
@@ -53,7 +53,7 @@ Model & Step & KID$_\text{US3}$ ($\times10^{3}$) $\downarrow$ & KID$_\text{IN}$ 
 \midrule
 A (plain)            & 5{,}679  & $4.75\pm0.69$ & $21.43\pm2.72$ \\
 AC (plain, continued) & 8{,}155  & $4.12\pm0.63$ & $19.20\pm2.16$ \\
-AC (plain, continued) & 11{,}521 & $2.89\pm0.49$ & \todo{compute} \\
+AC (plain, continued) & 11{,}521 & $2.89\pm0.49$ & - \\
 B (+ OpenUS)         & 11{,}521 & $\mathbf{1.16\pm0.47}$ & $\mathbf{2.79\pm0.81}$ \\
 \midrule
 Real vs.\ real       & --       & $-0.07\pm0.21$ & $0.15\pm0.39$ \\
@@ -78,9 +78,9 @@ In Stage B, adding the term lowers the spectral blur measure of lesion fills in 
 \cmidrule(lr){4-5}\cmidrule(lr){6-7}
 Target & $K$ & FS & S$\to$FS & Mix$\to$FS & S$\to$FS & Mix$\to$FS \\
 \midrule
-BUSI\_WHU & 1 & .855 & $+.000$ & $+.006$ & $\mathbf{-.020}$ & $-.011$ \\
-          & 3 & .859 & $-.003$ & $+.010$ & $-.013$ & $+.001$ \\
-          & 5 & .860 & $+.001$ & $\mathbf{+.006}$ & $-.003$ & $+.004$ \\
+BUSI\_WHU & 1 & .855 & $-.004$ & $+.005$ & $\mathbf{-.019}^{\dagger}$ & $\mathbf{-.011}$ \\
+          & 3 & .859 & $\mathbf{-.006}$ & $+.002$ & $\mathbf{-.013}$ & $-.005$ \\
+          & 5 & .860 & $-.000$ & $+.004$ & $-.002$ & $+.003$ \\
 \midrule
 PU2756    & 1 & .720 & $+.017$ & $+.013$ & -- & -- \\
           & 3 & .728 & $+.006$ & $-.002$ & -- & -- \\
@@ -91,9 +91,9 @@ ThyroidXL & 1 & .793 & $\mathbf{+.014}$ & $+.009$ & $-.014$ & $-.017$ \\
           & 5 & .806 & $\mathbf{+.011}$ & $+.004$ & $+.010$ & $\mathbf{+.014}$ \\
 \bottomrule
 \end{tabular}
-\caption{UltraSAM3 few-shot segmentation (interim). FS: test Dice of the few-shot baseline. Other columns: paired Dice difference from FS. Bold: $p<0.05$, paired $t$-test, unadjusted. Full table with controls in \cref{sec:supp-downstream}.}
+\caption{UltraSAM3 few-shot segmentation (interim). FS: test Dice of the few-shot baseline. Other columns: paired Dice difference from FS. Bold: $p<0.05$, paired $t$-test, unadjusted; $^{\dagger}$: survives Holm correction within the target. Method arms have 10 draws on BUSI\_WHU at $K\in\{1,3\}$ and 5 elsewhere. Full table with controls in \cref{sec:supp-downstream}.}
 \label{tab:us3}
 \end{table}
 
-Repainted pairs (R) give positive point estimates in most cells (\cref{tab:us3}). With S$\to$FS they improve on FS at every $K$ on ThyroidXL ($+0.007$ to $+0.014$, all significant), and Mix$\to$FS is the best arm on BUSI\_WHU at $K=5$. Gains are largest on PU2756 and ThyroidXL, the targets UltraSAM3 was not trained on; on BUSI\_WHU, zero-shot Dice is already 0.859.
-Pseudo-healthy injection (PH) is mixed: harmful on BUSI\_WHU at $K=1$, helpful on ThyroidXL at $K=5$. One possible cause is incomplete removal: an independent UltraSAM3 still detects 17--30\% of the filled lesions (\cref{sec:supp-stageb}).
+Repainted pairs (R) give positive point estimates on the two targets UltraSAM3 was not trained on (\cref{tab:us3}). With S$\to$FS they improve on FS at every $K$ on ThyroidXL ($+0.007$ to $+0.014$) and on PU2756 ($+0.006$ to $+0.017$); the ThyroidXL gains are significant before correction ($p=0.016$--$0.035$), but none survives Holm correction across the 33 tests per target. On BUSI\_WHU, where zero-shot Dice is already 0.859 (ThyroidXL 0.773, PU2756 0.571), R changes Dice by less than $\pm0.006$.
+Pseudo-healthy injection (PH) is harmful on BUSI\_WHU at $K=1$ ($-0.019$, the only effect that survives Holm correction) and helpful only on ThyroidXL at $K=5$. One possible cause is incomplete removal: an independent UltraSAM3 still detects 17--30\% of the filled lesions (\cref{sec:supp-stageb}).

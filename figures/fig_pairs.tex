@@ -1,0 +1,54 @@
+% Pair-generation schematic (Sec. 3.3). Needs in preamble.tex:
+%   \usepackage{tikz}\usetikzlibrary{arrows.meta,patterns}
+\begin{tikzpicture}[
+  font=\scriptsize, >={Stealth[length=4pt]},
+  lbl/.style={align=center, inner sep=1pt},
+  arr/.style={->, thick, black!65},
+  mask/.style={magenta, thick},
+]
+% scan sector centred at (#1): apex 0.6 above, 60-degree fan, radius 1.2
+\newcommand{\scan}[1]{%
+  \begin{scope}[shift={#1}]
+    \fill[black!80] (0,0.6) -- ++(-120:1.2) arc[start angle=-120,end angle=-60,radius=1.2] -- cycle;
+    \draw[black!55, line width=2.2pt] (0,0.6) ++(-112:0.55) arc[start angle=-112,end angle=-68,radius=0.55];
+    \draw[black!65, line width=1.2pt] (0,0.6) ++(-115:0.95) arc[start angle=-115,end angle=-65,radius=0.95];
+  \end{scope}}
+\newcommand{\lesion}[1]{\fill[black] #1 ellipse[x radius=0.14, y radius=0.09];}
+
+% (a) input scan with predicted mask
+\scan{(0,0)}
+\lesion{(-0.08,-0.12)}
+\draw[mask] (-0.08,-0.12) ellipse[x radius=0.16, y radius=0.11];
+\node[lbl, anchor=north] at (0,-0.68) {unlabelled scan,\\UltraSAM3 mask};
+
+% (b) hole: lesion + ring + posterior column
+\scan{(2.2,0)}
+\begin{scope}[shift={(2.2,0)}]
+  \begin{scope}
+    \clip (0,0.6) -- ++(-120:1.2) arc[start angle=-120,end angle=-60,radius=1.2] -- cycle;
+    \fill[orange!25] (-0.08-0.17,-0.12) rectangle (-0.08+0.17,-0.9);
+  \end{scope}
+  \fill[orange!25] (-0.08,-0.12) ellipse[x radius=0.24, y radius=0.17];
+  \draw[orange!80!black, densely dashed] (-0.08,-0.12) ellipse[x radius=0.24, y radius=0.17];
+  \draw[mask] (-0.08,-0.12) ellipse[x radius=0.16, y radius=0.11];
+\end{scope}
+\node[lbl, anchor=north] at (2.2,-0.68) {hole: lesion,\\ring, column};
+\draw[arr] (0.72,0) -- (1.45,0);
+
+% branches
+\draw[arr] (2.9,0) -- (3.15,0) |- (3.6,0.75);
+\draw[arr] (3.15,0) |- (3.6,-0.75);
+
+% R: repaint in place
+\scan{(4.3,0.75)}
+\lesion{(4.22,0.63)}
+\draw[mask] (4.22,0.63) ellipse[x radius=0.16, y radius=0.11];
+\node[lbl, anchor=west, align=left] at (4.95,0.75) {\textbf{R}\enspace repaint,\\same mask};
+
+% PH: pseudo-healthy fill, inject elsewhere
+\scan{(4.3,-0.75)}
+\fill[pattern=north east lines, pattern color=white!60] (4.22,-0.87) ellipse[x radius=0.16, y radius=0.11];
+\lesion{(4.5,-1.03)}
+\draw[mask] (4.5,-1.03) ellipse[x radius=0.16, y radius=0.11];
+\node[lbl, anchor=west, align=left] at (4.95,-0.75) {\textbf{PH}\enspace heal,\\inject elsewhere};
+\end{tikzpicture}

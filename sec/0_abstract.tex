@@ -1,6 +1,6 @@
 \begin{abstract}
-Ultrasound is a highly versatile, cost-efficient, and fast mode of image acquisition. They are found ubiquitously in clinics and hospitals and carries the largest share of images among CT and MRI imaging modes. They suffer from difficulties in domain adaptation due to major differences in scanner mode settings and acquisition parameters between each insitution/clinic.
+Ultrasound is a highly versatile, cost-efficient, and fast mode of image acquisition. They are found ubiquitously in clinics and hospitals and carries a larger share of captures than even CT and MRI imaging modes. They do however suffer from difficulties in domain adaptation due to major differences in scanner mode settings and acquisition parameters between each insitutions/clinics.
 In this paper, we aim to improve the performance of SOTA ultrasound segmentation models by injecting the fine-tuning process with synthetically generated ultrasounds.
 We found that using an ultrasound-equivalent perceptual loss improved KID significantly.
-We did not observe a significant improvement in the downstream task performance from the synthetic dataset augmentation.
+Augmenting few-shot fine-tuning with repainted synthetic pairs raised Dice on two of the three held-out targets (by up to 0.017).
 \end{abstract}
