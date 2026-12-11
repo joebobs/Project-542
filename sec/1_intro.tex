@@ -3,7 +3,7 @@
 
 When a doctor wants to use an open-source model for a scanner setting or acquisition modality that was not present in the training data ...
 
-The most extensive collection of ultrasound segmentation data (US43d) comprises 43 datasets, of which 41 are still hosted online. The open source foundation models are trained on this same dataset too. However, the open source foundation models often struggle to perform well under domain adaptation if there is a low
+The most extensive collection of ultrasound segmentation data (US43d) comprises 43 datasets. The open-source foundation models are trained on this same dataset too. We evaluate how these models on datasets that they are not trained on originally and attempt to improve the adaptation performance using a generative formulation.
 
 \todo{Paragraph 3: our approach.}
 
@@ -11,7 +11,7 @@ The most extensive collection of ultrasound segmentation data (US43d) comprises 
 
 \paragraph{Contributions.}
 \begin{itemize}
-  \item \todo{Contribution 1.}
-  \item \todo{Contribution 2.}
-  \item \todo{Contribution 3.}
+  \item An ambient diffusion model to fill tumors with healthy tissue
+  \item A meanflow-based model that can inpaint hole masks with tumors
+  \item A downstream analysis of the effectiveness of synthetic data generation on segmentation performance improvement
 \end{itemize}
