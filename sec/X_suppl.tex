@@ -1,15 +1,87 @@
 \clearpage
+\appendix
 \setcounter{page}{1}
 \maketitlesupplementary
 
-\section{Hyperparameters}
-\todo{Table generated from experiments/pilot/pilot_params.yaml (value, what, how chosen, evidence).}
+\section{Training details}
+\label{sec:supp-training}
+\paragraph{Ambient U-Nets.}
+We pre-trained on 73,496 scans and fine-tuned on a lesion cohort of 11,279 scans, with 8,192 weighted draws per epoch, AdamW, batches of up to 12 and seed 0. The learning rate was $2\times10^{-4}$ for pre-training and $5\times10^{-5}$ for fine-tuning.
+The MSE U-Net completed 88 pre-training epochs. The OpenUS U-Net resumed from pre-training epoch 10 and ran 78 further epochs with a fresh optimizer. Both fine-tuned for 20 epochs, and validation MSE on hidden tissue selected epoch 16 for both.
+Boundary error is the absolute error in signed intensity differences across the hole boundary.
+The whole-frame KID in \cref{tab:ambient} uses a cubic kernel with equal weights per pair of manifest groups, excluding same-group pairs; an image-level U-statistic gave the same ranking for the OpenUS U-Net.
 
-\section{Reproducibility}
-\todo{Manifest SHA-256, NullFlow commit 81ec32b, environment (torch 2.2.0+cu121), cv2-version caveat for the spectrum metric.}
+\paragraph{MeanFlow.}
+All runs use one A100-80GB, micro-batch 8 at 256\,px (56.3\,GB peak, as the JVP roughly doubles activation memory). \todo{Optimizer, learning rate, effective batch size, $c$ and $p$ of the adaptive weight.}
+Arm A trains plain MeanFlow from scratch to step 5{,}679. AC continues it unchanged, B adds the OpenUS term, and C adds a radial power-spectrum term, which matched its target spectrum but worsened KID and was dropped.
+Stage B: SB fine-tunes A with plain MeanFlow. SBO-B and SBO-B3 continue B with $\lambda$ and $3\lambda$ for 9{,}527 steps, and SBA adds attribute conditioning to SBO-B3 for 9{,}527 more steps. From SBO-B onward we evaluate an EMA of the weights (decay 0.998), which roughly halves crop KID relative to the raw weights.
+Each arm was run once.
 
-\section{Per-checkpoint metrics}
-\todo{Full B and AC checkpoint series.}
+\section{Stage-B lesions}
+\label{sec:supp-stageb}
 
-\section{Additional samples}
-\todo{Figures.}
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+Arm & Spectrum $\downarrow$ & Fill gap & PSNR & KID$\times10^{3}$ $\downarrow$ \\
+\midrule
+SB (raw)  & 0.504 & --       & 19.7  & -- \\
+SBO-B     & 0.442 & $-0.044$ & 20.90 & $0.71\pm0.36$ \\
+SBO-B3    & 0.395 & $-0.023$ & 21.16 & $1.06\pm0.42$ \\
+SBA       & 0.40--0.44 & $-0.029$ & 21.32 & $1.05\pm0.45$ \\
+\midrule
+Real      & 0.367 & 0 & -- & $-0.14\pm0.15$ \\
+\bottomrule
+\end{tabular}
+\caption{Stage-B readouts (EMA weights except SB). Spectrum: radial power-spectrum level of lesion fills, averaged over steps 5{,}000--9{,}500 (lower is sharper; real data 0.367). Fill gap: generated minus real mean lesion intensity. KID: healthy-fill crops, showing no forgetting.}
+\label{tab:stageb}
+\end{table}
+
+Adding the OpenUS term lowers the spectrum level of lesion fills, and more so with the larger weight (\cref{tab:stageb}). SB branches from A and the SBO arms from B, so this is a dose--response within the SBO arms rather than a clean ablation against SB.
+The content tokens separated during Stage B: at the branch point all pairwise distances were 0.42--0.48, and after SBO-B3 \texttt{healthy}--breast is 0.67 and \texttt{healthy}--ovarian 1.11. Attribute conditioning steers contrast only weakly (achieved-vs-requested slope 0.11 at $w=1$) and does not steer heterogeneity.
+
+\paragraph{Judged by an independent segmenter.}
+On BUS\_UCLM (absent from UltraSAM3's training data) and BUS\_BRA (present in it), zero-shot UltraSAM3 segments repainted lesions better than the originals (Dice 0.831 vs.\ 0.741 and 0.907 vs.\ 0.844). This suggests the generator makes lesions more typical rather than reproducing hard cases. Injected lesions after pseudo-healthy fill reach 0.750 and 0.832. Removal is partial: 17\% and 30\% of filled lesions remain detectable, mostly large or anechoic ones.
+
+\section{Full downstream results}
+\label{sec:supp-downstream}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccccccc}
+\toprule
+ & \multicolumn{3}{c}{BUSI\_WHU} & \multicolumn{3}{c}{PU2756} & \multicolumn{3}{c}{ThyroidXL} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+$K$ & 1 & 3 & 5 & 1 & 3 & 5 & 1 & 3 & 5 \\
+\midrule
+FS (Dice) & 0.855 & 0.859 & 0.860 & 0.720 & 0.728 & 0.738 & 0.793 & 0.807 & 0.806 \\
+\midrule
+FS-long        & $\mathbf{-.0025}$ & $-.0008$ & $-.0007$ & $+.0028$ & $+.0025$ & $\mathbf{+.0026}$ & $-.0001$ & $+.0013$ & $\mathbf{+.0022}$ \\
+PL-Mix         & $\mathbf{+.0046}$ & $+.0013$ & $+.0016$ & $\mathbf{+.0091}$ & $+.0036$ & $\mathbf{+.0060}$ & $+.0010$ & $+.0002$ & $+.0005$ \\
+R:S$\to$FS     & $+.0001$ & $-.0034$ & $+.0009$ & $+.0165$ & $+.0055$ & $+.0089$ & $\mathbf{+.0138}$ & $\mathbf{+.0069}$ & $\mathbf{+.0105}$ \\
+R:Mix$\to$FS   & $+.0063$ & $+.0095$ & $\mathbf{+.0058}$ & $+.0128$ & $-.0020$ & $+.0027$ & $+.0086$ & $+.0001$ & $+.0037$ \\
+R-nocol:S$\to$FS   & -- & -- & -- & $+.0110$ & $\mathbf{+.0063}$ & $+.0098$ & -- & -- & -- \\
+R-nocol:Mix$\to$FS & -- & -- & -- & $-.0049$ & $-.0087$ & $-.0108$ & -- & -- & -- \\
+PH:S$\to$FS    & $\mathbf{-.0203}$ & $-.0133$ & $-.0026$ & -- & -- & -- & $-.0137$ & $-.0130$ & $+.0097$ \\
+PH:Mix$\to$FS  & $-.0109$ & $+.0007$ & $+.0039$ & -- & -- & -- & $-.0173$ & $+.0003$ & $\mathbf{+.0144}$ \\
+\bottomrule
+\end{tabular}
+\caption{UltraSAM3 few-shot segmentation with controls (interim). First row: FS test Dice; other rows: paired difference from FS over shared draws. FS-long trains FS for as many steps as the longest synthetic arm; PL-Mix uses UltraSAM3's own masks on the unlabelled images without generation; R-nocol omits the posterior column. Bold: $p<0.05$, paired $t$-test, unadjusted. Controls use 10 draws (ThyroidXL 5); method arms 5 (BUSI\_WHU $K{=}1$ R arms 8). Zero-shot test Dice: BUSI\_WHU 0.859, PU2756 0.571.}
+\label{tab:us3-full}
+\end{table*}
+
+\Cref{tab:us3-full} adds two controls. FS-long checks that gains are not just from more training steps; PL-Mix checks how much comes from the unlabelled target images alone.
+
+\section{Healthy inpainting examples}
+\begin{figure*}[h]
+  \centering
+  \fbox{\parbox[c][6cm][c]{0.95\linewidth}{\centering \todo{Healthy-fill figure: input with hole, fill, original, per organ.}}}
+  % \includegraphics[width=\linewidth]{figures/healthy_fills.pdf}
+  \caption{Stage-A healthy fills from the MeanFlow model (one network call, EMA weights). \todo{Columns, organs, checkpoint.}}
+  \label{fig:healthy_fills}
+\end{figure*}

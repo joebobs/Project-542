@@ -1,20 +1,10 @@
-\section{Discussion and Limitations}
+\section{Discussion and Conclusion}
 \label{sec:discussion}
+An OpenUS feature loss consistently made fills more realistic, for the ambient U-Net and for MeanFlow, and in feature spaces that share nothing with OpenUS.
+Better fidelity, however, translated only partly into better segmentation. Repainting detected lesions helped most on targets the segmenter had not seen, while removing and re-injecting lesions did not help reliably.
+Part of the benefit may come from the unlabelled target images themselves: using UltraSAM3's own masks on them, without generation, also helps at some $K$ (\cref{sec:supp-downstream}).
 
-\paragraph{Fidelity is not usefulness.} Fidelity metrics improve, but synthetic pairs do not yet raise segmentation Dice (\cref{tab:downstream}). Downstream utility is what decides whether the method is worthwhile.
+\paragraph{Limitations.}
+Each generator was trained once, and the MeanFlow comparisons branch from a shared checkpoint, so they measure fine-tuning effects and not seed variance. MeanFlow KID scores healthy fills, not lesions. The downstream results are interim and uncorrected for multiple comparisons.
 
-\paragraph{Checkpoint noise.} Diversity and spectrum vary substantially between nearby checkpoints, and two single-checkpoint conclusions reversed once values were averaged across checkpoints. The likely cause is the absence of a weight EMA. \todo{Update if an EMA or SWA is added.}
-
-\paragraph{One run per arm.} Seed variance is unknown. The reported error bars measure estimator noise only.
-
-\paragraph{Fine-tuning, not from scratch.} The branched arms show the effect of adding each term mid-training. From-scratch runs are \todo{future work / included in the supplement}.
-
-\paragraph{Metric limitations.} The spectrum metric ignores brightness, so it cannot tell whether an injected lesion is correctly hypoechoic. ImageNet KID is a weak realism measure for speckle.
-
-\paragraph{Guidance.} \todo{The \texttt{unspecified} token may have collapsed onto \texttt{healthy} during Stage A; this matters only if CFG is used.}
-
-\paragraph{Lessons on method.} \todo{Optional short paragraph: set each parameter by looking at the distribution it acts on; give every metric a reference level; ask what the laziest solution to each loss is.}
-
-\section{Conclusion}
-\label{sec:conclusion}
-\todo{Two or three sentences, written after the downstream results are in.}
+\todo{Conclusion: one or two sentences once the final downstream tests are in.}

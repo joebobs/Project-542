@@ -1,23 +1,12 @@
-\section{Related Work}
+\subsection{Related work}
 \label{sec:related}
+\paragraph{One-step inpainting.}
+Inpainting fixes the observed pixels (the row space of the measurement operator) and leaves the hole (its null space) to be generated.
+Telea's method~\cite{telea2004inpainting} propagates boundary intensities into the hole and gives smooth, textureless fills. Diffusion approaches~\cite{lugmayr2022repaint,kawar2022ddrm,chung2023dps,wang2023ddnm} sample texture, but need many network evaluations and mostly keep the observed pixels only approximately.
+MeanFlow~\cite{geng2025meanflow} reaches one-step generation without a teacher by learning the \emph{average} velocity over an interval. NullFlow~\cite{shi2026nullflow} restricts a MeanFlow to the null space, so observed pixels are reproduced exactly from a single call.
+Ambient diffusion~\cite{daras2023ambient} learns from data that is only partly observed, which fits ultrasound: the tissue under lesions, markers and text is never seen.
 
-\paragraph{Few-step generative models.}
-Diffusion models~\cite{ho2020ddpm}, flow matching~\cite{lipman2023flow} and rectified flow~\cite{liu2023rectified} generate by integrating over many network evaluations.
-Consistency~\cite{song2023consistency} and shortcut models~\cite{frans2025shortcut} reduce this to few or one step. MeanFlow~\cite{geng2025meanflow} does so without a teacher by learning the \emph{average} velocity over an interval.
-
-\paragraph{Inpainting as an inverse problem.}
-The mask fixes the observed pixels (the row space of the operator) and leaves the hole (its null space) undetermined.
-Telea's method~\cite{telea2004inpainting} propagates surrounding intensities and gives smooth, textureless fills.
-Diffusion approaches~\cite{lugmayr2022repaint,kawar2022ddrm,chung2023dps,wang2023ddnm} sample texture into the hole, but need many evaluations and mostly keep observed pixels only approximately.
-NullFlow~\cite{shi2026nullflow} restricts a MeanFlow to the null space, so observed pixels are exact and sampling takes one call; SNaP~\cite{shoushtari2026snap} extends it to noisy measurements. Our MeanFlow models follow NullFlow.
-
-\paragraph{Learning from incomplete data.}
-Ambient diffusion~\cite{daras2023ambient} learns from corrupted data by masking it further and supervising only observed pixels. This fits ultrasound, where tissue under lesions, markers and text is never observed. Our Stage-A models share a U-Net architecture~\cite{ronneberger2015unet}, whose skip connections expose structure along the hole boundary. We compare pixel MSE training with and without an OpenUS perceptual term (\cref{sec:ambient}).
-
-\paragraph{Ultrasound foundation models.}
-Speckle, low contrast and variation across organs and probes limit transfer from natural-image models.
-UltraSam~\cite{meyer2024ultrasam} adapts SAM~\cite{kirillov2023sam} to US-43d, a collection of 43 public datasets; OpenUS~\cite{zheng2025openus} pre-trains a VMamba~\cite{liu2024vmamba} on over 300K public images; and UltraSAM3~\cite{xu2026ultrasam3} adds text-concept prompting.
-We use OpenUS only in the loss, as an LPIPS-style~\cite{zhang2018lpips} feature term, and UltraSAM3 and ImageNet features~\cite{he2016resnet} only for evaluation, so the loss and the metric never share an encoder.
-
-\paragraph{Synthetic data for segmentation.}
-Synthetic images are widely used to augment scarce medical labels~\cite{akbar2024brain}, but fidelity does not guarantee usefulness~\cite{xing2023beauty}. We therefore report downstream segmentation alongside KID~\cite{binkowski2018kid}.
+\paragraph{Ultrasound models and synthetic data.}
+UltraSam~\cite{meyerUltraSamFoundationModel2025} adapts SAM~\cite{kirillov_segment_2023} to US-43d, a collection of 43 public datasets. OpenUS~\cite{zhengOpenUSFullyOpenSource2025} pre-trains a VMamba encoder on over 300K public images, and UltraSAM3~\cite{xu_ultrasam3_2026} adds text-concept prompts.
+We use OpenUS only in the loss, as an LPIPS-style~\cite{zhang_unreasonable_2018} feature term, and UltraSAM3 only for evaluation and as the downstream segmenter.
+Synthetic images are widely used to augment scarce medical labels~\cite{akbar2024brain}, but fidelity does not guarantee usefulness~\cite{xing2023beauty}, so we measure downstream segmentation directly.

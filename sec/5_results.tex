@@ -141,4 +141,201 @@ Real only        & 0.59\,$\pm$\,0.04 & 0.66\,$\pm$\,0.01 \\
 \end{table}
 
 Adding synthetic pairs does not yet improve segmentation (\cref{tab:downstream}): the differences are within the error bars.
-\todo{Update after more NullFlow training steps, a weight EMA and the OpenUS term in Stage B.}
+\todo{Update after more NullFlow training steps, a weight EMA and the OpenUS term in Stage B.}\section{Results}
+\label{sec:results}
+
+\subsection{OpenUS lowers whole-image breast KID for the Stage A U-Net}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
+\toprule
+Input or fill & KID (US3) $\downarrow$ & KID (IN) $\downarrow$ \\
+\midrule
+Original lesion frame & 0.00193 & 0.00974 \\
+Telea & -- & -- \\
+U-Net (MSE) & 0.00174 & 0.01487 \\
+U-Net + OpenUS & 0.00135 & 0.01259 \\
+\bottomrule
+\end{tabular}
+\caption{Group-balanced whole-image KID to normal BUS\_UCLM breast frames.
+Features are extracted with UltraSAM3 (US3) and ImageNet ResNet-50 (IN). The first
+row scores the same lesion frames before editing. Dashes indicate that Telea was not scored in this evaluation.}
+\label{tab:breast-whole-kid}
+\end{table}
+
+The OpenUS U-Net scored lower than the MSE U-Net with both encoders
+(\cref{tab:breast-whole-kid}). Relative to the original lesion frames,
+both fills lowered group-balanced UltraSAM3 KID and raised ResNet-50 KID.
+With equal frame weights, UltraSAM3 KID rose for the plain U-Net and fell
+for the OpenUS U-Net.
+These rankings are exploratory given the small number of groups. Pixels
+outside the lesion mask were preserved exactly and contribute to the
+whole-image features, limiting what the scores establish about tissue
+appearance inside the lesion site.
+
+\subsection{The OpenUS term improves MeanFlow crop fidelity}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrccc}
+\toprule
+Arm & Step & KID (US3) $\downarrow$ & KID (IN) $\downarrow$ & Div. \\
+\midrule
+A    & 5{,}679  & 0.00475\,$\pm$\,0.00069 & 0.02143\,$\pm$\,0.00272 & 0.498 \\
+AC   & 8{,}155  & 0.00412\,$\pm$\,0.00063 & 0.01920\,$\pm$\,0.00216 & 0.462 \\
+AC   & 11{,}521 & 0.00289\,$\pm$\,0.00049 & \todo{compute} & 0.539 \\
+B    & 11{,}521 & 0.00116\,$\pm$\,0.00047 & 0.00279\,$\pm$\,0.00081 & 0.330 \\
+C    & \todo{} & \todo{} & \todo{} & \todo{} \\
+\midrule
+Real & -- & $-$0.00007\,$\pm$\,0.00021 & 0.00015\,$\pm$\,0.00039 & -- \\
+\bottomrule
+\end{tabular}
+\caption{KID in UltraSAM3 (US3) and ImageNet ResNet-50 (IN) features. Error bars come from bootstrap resampling of crops and do not include seed variance.
+\todo{Replace single-checkpoint diversity with checkpoint-averaged values.}}
+\label{tab:kid}
+\end{table}
+
+At matched steps, further training alone takes KID from 0.00475 to 0.00289, and the OpenUS term takes it from 0.00289 to 0.00116 (\cref{tab:kid}).
+The B--AC gap is 4.7 standard deviations in UltraSAM3 features.
+\todo{The 7.6$\sigma$ ImageNet gap was measured against AC@8,155, not a matched checkpoint. Recompute against AC@11,521 before quoting it.}
+Because the ImageNet encoder is unrelated to OpenUS, the gain is not an artefact of a shared ultrasound encoder family.
+\todo{Caveat: ImageNet KID on grayscale speckle is a weak realism measure on its own.}
+
+\subsection{No fidelity--diversity trade-off}
+\todo{Table: B at steps 6,262 / 8,911 / 10,382 / 11,521.} B@8,911 has both the highest diversity of any B checkpoint (0.581) and the best UltraSAM3 KID (0.00104).
+Across checkpoints, B averages 0.454\,$\pm$\,0.081 (20 checkpoints) and AC averages 0.503\,$\pm$\,0.045 (13 checkpoints). The gap is within checkpoint-to-checkpoint noise.
+
+\subsection{Speed of the gain}
+B@6,262, only 583 steps after branching, already scores 0.00125.
+\todo{Result of the global-correction vs.\ texture analysis (open question 1). Do not write this up until it is resolved.}
+
+\subsection{The spectrum loss fails (arm C)}
+\todo{Arm C numbers. Explanation: a second-order statistic can be matched exactly by filtered noise, so the spectrum improves while KID worsens.}
+
+\subsection{Stage B}
+All six assertion counters stayed at zero over 9{,}527 steps.
+The residual fell from 0.0127 to 0.0061 and Stage-B PSNR rose from 18.5 to 19.7. Stage-A replay PSNR held near 20.0 (A: 20.28), so there is no clear forgetting.
+The spectrum level stayed at 0.48--0.55 (final 0.510) against a truth level of 0.3671: plain MeanFlow does not fix the blur.
+
+\paragraph{The OpenUS term removes the Stage-B blur, in proportion to its weight.}
+Adding the OpenUS term to Stage B lowers the spectrum level steadily, and more with the larger weight (\cref{tab:stageb}): averaged over the second half of training, SB reaches 0.504, SBO-B ($\lambda=0.0019$) 0.442 and SBO-B3 ($3\times$) 0.395. SB branches from A and the SBO arms from B, so this is a dose--response within the SBO arms rather than a clean ablation against SB. Healthy-fill KID shows no forgetting, and evaluating EMA weights instead of raw weights roughly halves it (SBO-B: 0.00071 vs 0.00134).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+Arm & Spectrum $\downarrow$ & Fill gap & PSNR & KID$\times10^{3}$ $\downarrow$ \\
+\midrule
+SB (raw)  & 0.504 & --       & 19.7  & -- \\
+SBO-B     & 0.442 & $-0.044$ & 20.90 & $0.71\pm0.36$ \\
+SBO-B3    & 0.395 & $-0.023$ & 21.16 & $1.06\pm0.42$ \\
+SBA       & 0.40--0.44 & $-0.029$ & 21.32 & $1.05\pm0.45$ \\
+\midrule
+Real      & 0.367 & 0 & -- & $-0.14\pm0.15$ \\
+\bottomrule
+\end{tabular}
+\caption{Stage-B readouts (EMA weights except SB). Spectrum: mean over local steps 5{,}000--9{,}500. Fill gap: generated minus real mean lesion intensity. KID: UltraSAM3 features on healthy-fill crops.}
+\label{tab:stageb}
+\end{table}
+
+\paragraph{Conditioning.}
+The content tokens separated during Stage B: at the branch point all pairwise distances were 0.42--0.48, consistent with random initialisation, while after SBO-B3 \texttt{healthy}--\texttt{unspecified} is 0.62, \texttt{healthy}--breast 0.67 and \texttt{healthy}--ovarian 1.11. Lesion-attribute conditioning (SBA) steers contrast only weakly (achieved-vs-requested slope 0.11 at $w=1$, 0.34 at $w=3$, with quality already degrading at $w=3$) and does not steer heterogeneity.
+
+\paragraph{Synthetic lesions as judged by an independent segmenter.}
+On BUS\_UCLM (not in UltraSAM3's training data) and BUS\_BRA (in it), zero-shot UltraSAM3 detects repainted lesions better than the originals (Dice 0.831 vs 0.741 and 0.907 vs 0.844), suggesting the generator makes lesions more typical rather than reproducing hard cases. Injected lesions after pseudo-healthy fill reach 0.750 and 0.832. Removal is partial: 17\% and 30\% of filled lesions remain detectable; large and anechoic lesions persist, and including the posterior column in the hole reduces residual detection.
+\todo{Figure: injection and removal per subtype.}
+
+\subsection{Ambient U-Net vs.\ classical inpainting}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Method & MAE $\downarrow$ & SSIM $\uparrow$ & Boundary $\downarrow$ \\
+\midrule
+Telea                  & 17.638 & 0.560 & 12.088 \\
+U-Net (MSE) & 14.661 & 0.602 & 9.139 \\
+U-Net + OpenUS & 14.763 & 0.604 & 9.073 \\
+\bottomrule
+\end{tabular}
+\caption{Masked inpainting error on 37 validation cases at $128 \times 128$. MAE and boundary error use the 0--255 scale.}
+\label{tab:ambient}
+\end{table}
+
+Adding OpenUS raised masked SSIM from 0.602 to 0.604 and reduced boundary
+error from 9.139 to 9.073, while masked MAE rose from 14.661 to 14.763
+(\cref{tab:ambient}). Both U-Nets outperformed Telea on all three metrics.
+\Cref{fig:stage-a-fills} shows two examples from this validation set.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/stage-a-completion.pdf}
+\caption{Stage A reconstruction on breast (top) and ovarian (bottom) validation scans.
+The gold outline on the original marks the lesion-shaped patch of observed tissue
+withheld from each method. All four columns show the same $64\times64$ crop
+and grayscale range within each row. The two rightmost columns compare the
+same U-Net architecture trained with pixel MSE alone and with the additional
+OpenUS perceptual loss.}
+\label{fig:stage-a-fills}
+\end{figure*}
+
+\todo{NullFlow on the same 37 cases at matched resolution, so the two models can be compared.}
+
+\subsection{Downstream segmentation}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Training data & $N{=}10$ & $N{=}25$ \\
+\midrule
+Real only        & 0.59\,$\pm$\,0.04 & 0.66\,$\pm$\,0.01 \\
++ synthetic $\times 10$ & 0.60\,$\pm$\,0.04 & 0.65\,$\pm$\,0.02 \\
+\bottomrule
+\end{tabular}
+\caption{Lesion segmentation Dice ($\uparrow$). Frozen DINOv2 ViT-S with a $1{\times}1$ head, 275 test images, 3 draws $\times$ 3 seeds.}
+\label{tab:downstream}
+\end{table}
+
+Adding synthetic pairs does not improve segmentation with this weak segmenter (\cref{tab:downstream}). Extended to 10 draws, the only nominally significant difference among 12 tests was SB $\times10$ at $N=5$ ($+0.025$, $p=0.017$, uncorrected).
+
+\paragraph{UltraSAM3 few-shot study (interim).}
+\Cref{tab:us3} reports the pre-registered UltraSAM3 study after the corrections described in \cref{sec:method} (detail transfer, size-matched placement, absolute loss weights, ignore-aware presence loss). Few-shot fine-tuning with the transferred recipe improves strongly over zero-shot on PU2756 (0.571 to 0.720--0.738), but adds little on BUSI\_WHU, where zero-shot is already 0.859.
+Synthetic repaints (R) give positive point estimates in most cells. R:S$\to$FS improves over FS at every $K$ on ThyroidXL ($+0.007$ to $+0.014$, significant at all three) and on PU2756, where the column-free variant is significant at $K=3$. R:Mix$\to$FS is the best arm on BUSI\_WHU at $K=5$ ($+0.006$ over FS, $+0.008$ over FS-long). Pseudo-healthy injection (PH) is mixed: harmful on BUSI\_WHU at $K=1$, helpful on ThyroidXL at $K=5$. Pseudo-labelling the unlabelled images (PL-Mix) also helps at some $K$, so part of the benefit comes from the unlabelled target images themselves.
+These results are interim: method arms have 5 of 10 draws and the $p$-values are unadjusted across many comparisons, so some significant cells are expected by chance.
+\todo{Replace with the final pre-registered tests on all draws (driver ETA 07:00), add R vs PL-Mix tests and ThyroidXL zero-shot test Dice.}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccccccc}
+\toprule
+ & \multicolumn{3}{c}{BUSI\_WHU} & \multicolumn{3}{c}{PU2756} & \multicolumn{3}{c}{ThyroidXL} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+$K$ & 1 & 3 & 5 & 1 & 3 & 5 & 1 & 3 & 5 \\
+\midrule
+FS (Dice) & 0.855 & 0.859 & 0.860 & 0.720 & 0.728 & 0.738 & 0.793 & 0.807 & 0.806 \\
+\midrule
+FS-long        & $\mathbf{-.0025}$ & $-.0008$ & $-.0007$ & $+.0028$ & $+.0025$ & $\mathbf{+.0026}$ & $-.0001$ & $+.0013$ & $\mathbf{+.0022}$ \\
+PL-Mix         & $\mathbf{+.0046}$ & $+.0013$ & $+.0016$ & $\mathbf{+.0091}$ & $+.0036$ & $\mathbf{+.0060}$ & $+.0010$ & $+.0002$ & $+.0005$ \\
+R:S$\to$FS     & $+.0001$ & $-.0034$ & $+.0009$ & $+.0165$ & $+.0055$ & $+.0089$ & $\mathbf{+.0138}$ & $\mathbf{+.0069}$ & $\mathbf{+.0105}$ \\
+R:Mix$\to$FS   & $+.0063$ & $+.0095$ & $\mathbf{+.0058}$ & $+.0128$ & $-.0020$ & $+.0027$ & $+.0086$ & $+.0001$ & $+.0037$ \\
+R-nocol:S$\to$FS   & -- & -- & -- & $+.0110$ & $\mathbf{+.0063}$ & $+.0098$ & -- & -- & -- \\
+R-nocol:Mix$\to$FS & -- & -- & -- & $-.0049$ & $-.0087$ & $-.0108$ & -- & -- & -- \\
+PH:S$\to$FS    & $\mathbf{-.0203}$ & $-.0133$ & $-.0026$ & -- & -- & -- & $-.0137$ & $-.0130$ & $+.0097$ \\
+PH:Mix$\to$FS  & $-.0109$ & $+.0007$ & $+.0039$ & -- & -- & -- & $-.0173$ & $+.0003$ & $\mathbf{+.0144}$ \\
+\bottomrule
+\end{tabular}
+\caption{UltraSAM3 few-shot segmentation (interim). First row: FS test Dice; other rows: paired difference from FS over shared draws. Bold: $p<0.05$, paired $t$-test, unadjusted. Controls use 10 draws (ThyroidXL 5); method arms 5 (BUSI\_WHU $K{=}1$ R arms 8). Zero-shot test Dice: BUSI\_WHU 0.859, PU2756 0.571.}
+\label{tab:us3}
+\end{table*}
