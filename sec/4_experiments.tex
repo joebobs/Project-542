@@ -26,7 +26,17 @@ Throughput is 0.265 steps/s for A and 0.163 for B.
 No weight EMA is used. \todo{Update if an EMA is added before submission.}
 
 \subsection{Metrics}
-\paragraph{KID.} Primary fidelity metric, computed in two feature spaces: UltraSAM3 and an ImageNet ResNet-50, on 224 px crops. Error bars come from bootstrap resampling of crops. Reference floor: real vs.\ real. \todo{Number of crops, crop sampling.}
+\paragraph{Stage A whole-image breast KID.}
+We filled the annotated lesions in nine held-out BUS\_UCLM frames and used
+60 normal frames from the same dataset as the reference. Each set covered
+four manifest groups, three of which occurred in both sets. For each encoder
+we computed cubic-kernel KID on whole $128\times128$ frames, using the same
+normal reference for the original lesion frames and every fill. We averaged
+kernel values within each pair of distinct groups and weighted group pairs
+equally, excluding same-group comparisons even across sets. As a sensitivity
+check, we also computed the image-level KID U-statistic with equal frame weights.
+
+\paragraph{MeanFlow crop KID.} Primary fidelity metric, computed in two feature spaces: UltraSAM3 and an ImageNet ResNet-50, on 224 px crops. Error bars come from bootstrap resampling of crops. Reference floor: real vs.\ real. \todo{Number of crops, crop sampling.}
 \paragraph{Diversity.} Same hole, 8 noise seeds. Ceiling: across-image reference 1.538. \todo{Exact definition.}
 \paragraph{Spectrum level.} Real-data reference is 0.3504 (Stage A) and 0.3671 (Stage B). This metric ignores absolute brightness.
 \paragraph{PSNR.} Reported as a secondary metric. It favours the conditional mean.

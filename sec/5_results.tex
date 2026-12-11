@@ -1,7 +1,47 @@
 \section{Results}
 \label{sec:results}
 
-\subsection{The OpenUS term improves fidelity}
+\subsection{Stage A breast lesion filling}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Input or fill & UltraSAM3 & ResNet-50 \\
+\midrule
+Original lesion frame & 0.001928 & 0.009740 \\
+Plain U-Net & 0.001740 & 0.014869 \\
+LPIPS perceptual & 0.001358 & 0.012346 \\
+USFM perceptual & 0.001357 & 0.011417 \\
+OpenUS perceptual & 0.001353 & 0.012593 \\
+DINO alignment & 0.001615 & 0.014122 \\
+USFM alignment & 0.001512 & 0.013694 \\
+OpenUS alignment & 0.001538 & 0.013614 \\
+\bottomrule
+\end{tabular}
+\caption{Group-balanced whole-image KID to normal BUS\_UCLM breast frames.
+Lower values indicate closer distributions within each encoder. The first
+row scores the same lesion frames before editing.}
+\label{tab:breast-whole-kid}
+\end{table}
+
+All three perceptual-loss models scored below the plain U-Net with both
+encoders (\cref{tab:breast-whole-kid}). OpenUS gave the lowest UltraSAM3
+KID, although the three perceptual-loss scores spanned less than
+$5\times10^{-6}$. USFM gave the lowest ResNet-50 KID among the fills.
+
+The two encoders disagreed on the effect of editing. Relative to the original
+lesion frames, every fill lowered group-balanced UltraSAM3 KID and raised
+group-balanced ResNet-50 KID. With equal frame weights, even the direction
+of the UltraSAM3 change depended on the model: KID rose for the plain U-Net
+and USFM perceptual models and fell for LPIPS and OpenUS perceptual models.
+These rankings are exploratory given the small number of groups. Pixels
+outside the lesion mask were preserved exactly and contribute to the
+whole-image features, limiting what the scores establish about tissue
+appearance inside the lesion site.
+
+\subsection{The OpenUS term improves MeanFlow crop fidelity}
 
 \begin{table}[t]
 \centering
