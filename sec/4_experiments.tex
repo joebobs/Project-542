@@ -1,0 +1,34 @@
+\section{Experimental Setup}
+\label{sec:experiments}
+
+\subsection{Data}
+The corpus is a validated, versioned manifest of 99{,}954 unique images, checked by 26 automated tests.
+Evaluation uses a separate 793-image hand-QC set.
+BUSI\_WHU is held out entirely as the external breast test set.
+\todo{Source datasets per organ, splits and preprocessing; see the earlier data handoff.}
+\todo{ThyroidXL: include only if its licence is resolved.}
+
+\subsection{Arms}
+All branched arms start from arm A at step 5{,}679.
+\begin{itemize}
+  \item \textbf{A}: plain MeanFlow from scratch, to step 5{,}679.
+  \item \textbf{AC}: A continued unchanged (step-matched control).
+  \item \textbf{B}: A + OpenUS feature term.
+  \item \textbf{C}: A + radial power-spectrum term.
+  \item \textbf{SB}: Stage-B lesion fine-tune, plain MeanFlow.
+\end{itemize}
+\todo{State clearly that branched arms measure a fine-tuning effect, not a from-scratch effect.}
+
+\subsection{Training details}
+A100-80GB, micro-batch 8 at 256 px, peak memory 56.3\,GB (the JVP roughly doubles activation memory).
+Throughput is 0.265 steps/s for A and 0.163 for B.
+\todo{Optimizer, learning rate, effective batch size, gradient accumulation.}
+No weight EMA is used. \todo{Update if an EMA is added before submission.}
+
+\subsection{Metrics}
+\paragraph{KID.} Primary fidelity metric, computed in two feature spaces: UltraSAM3 and an ImageNet ResNet-50, on 224 px crops. Error bars come from bootstrap resampling of crops. Reference floor: real vs.\ real. \todo{Number of crops, crop sampling.}
+\paragraph{Diversity.} Same hole, 8 noise seeds. Ceiling: across-image reference 1.538. \todo{Exact definition.}
+\paragraph{Spectrum level.} Real-data reference is 0.3504 (Stage A) and 0.3671 (Stage B). This metric ignores absolute brightness.
+\paragraph{PSNR.} Reported as a secondary metric. It favours the conditional mean.
+\paragraph{Metric budget.} OpenUS is used only in the loss. Nakagami statistics and a real-vs-synthetic discriminator are reserved for evaluation. \todo{Report these if computed.}
+\paragraph{Downstream segmentation.} \todo{Protocol: segmenter, few-shot regimes, BUSI\_WHU class-stratified draws, metric (Dice).}

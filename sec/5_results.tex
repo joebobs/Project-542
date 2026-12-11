@@ -1,0 +1,53 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{The OpenUS term improves fidelity}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrccc}
+\toprule
+Arm & Step & KID (US3) $\downarrow$ & KID (IN) $\downarrow$ & Div. \\
+\midrule
+A    & 5{,}679  & 0.00475\,$\pm$\,0.00069 & 0.02143\,$\pm$\,0.00272 & 0.498 \\
+AC   & 8{,}155  & 0.00412\,$\pm$\,0.00063 & 0.01920\,$\pm$\,0.00216 & 0.462 \\
+AC   & 11{,}521 & 0.00289\,$\pm$\,0.00049 & \todo{compute} & 0.539 \\
+B    & 11{,}521 & 0.00116\,$\pm$\,0.00047 & 0.00279\,$\pm$\,0.00081 & 0.330 \\
+C    & \todo{} & \todo{} & \todo{} & \todo{} \\
+\midrule
+Real & -- & $-$0.00007\,$\pm$\,0.00021 & 0.00015\,$\pm$\,0.00039 & -- \\
+\bottomrule
+\end{tabular}
+\caption{KID in UltraSAM3 (US3) and ImageNet ResNet-50 (IN) features. Error bars come from bootstrap resampling of crops and do not include seed variance.
+\todo{Replace single-checkpoint diversity with checkpoint-averaged values.}}
+\label{tab:kid}
+\end{table}
+
+At matched steps, further training alone takes KID from 0.00475 to 0.00289, and the OpenUS term takes it from 0.00289 to 0.00116 (\cref{tab:kid}).
+The B--AC gap is 4.7 standard deviations in UltraSAM3 features.
+\todo{The 7.6$\sigma$ ImageNet gap was measured against AC@8,155, not a matched checkpoint. Recompute against AC@11,521 before quoting it.}
+Because the ImageNet encoder is unrelated to OpenUS, the gain is not an artefact of a shared ultrasound encoder family.
+\todo{Caveat: ImageNet KID on grayscale speckle is a weak realism measure on its own.}
+
+\subsection{No fidelity--diversity trade-off}
+\todo{Table: B at steps 6,262 / 8,911 / 10,382 / 11,521.} B@8,911 has both the highest diversity of any B checkpoint (0.581) and the best UltraSAM3 KID (0.00104).
+Across checkpoints, B averages 0.454\,$\pm$\,0.081 (20 checkpoints) and AC averages 0.503\,$\pm$\,0.045 (13 checkpoints). The gap is within checkpoint-to-checkpoint noise.
+
+\subsection{Speed of the gain}
+B@6,262, only 583 steps after branching, already scores 0.00125.
+\todo{Result of the global-correction vs.\ texture analysis (open question 1). Do not write this up until it is resolved.}
+
+\subsection{The spectrum loss fails (arm C)}
+\todo{Arm C numbers. Explanation: a second-order statistic can be matched exactly by filtered noise, so the spectrum improves while KID worsens.}
+
+\subsection{Stage B}
+All six assertion counters stayed at zero over 9{,}527 steps.
+The residual fell from 0.0127 to 0.0061 and Stage-B PSNR rose from 18.5 to 19.7. Stage-A replay PSNR held near 20.0 (A: 20.28), so there is no clear forgetting.
+The spectrum level stayed at 0.48--0.55 (final 0.510) against a truth level of 0.3671: plain MeanFlow does not fix the blur.
+\todo{SB + OpenUS results, if run.} \todo{Figure: injection and pseudo-healthy removal per subtype.}
+\todo{Embedding distances between \texttt{healthy} and \texttt{unspecified}.}
+
+\subsection{Downstream segmentation}
+\todo{The main result. Not yet measured.}

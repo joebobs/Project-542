@@ -1,0 +1,27 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{MeanFlow background}
+\todo{Intuition first: the network learns the \emph{average} velocity $u(z, r, t)$ over an interval, not the instantaneous one, so a single step can cross the whole path.}
+One-step sampling evaluates $u(z, 0, 1)$.
+At $r = t$ the interval collapses and the objective reduces to ordinary flow matching, which anchors the field;
+samples with $r < t$ teach interval averaging. \todo{Fraction of $r=t$ samples, about half in the vendored code; confirm.}
+\todo{The MeanFlow identity and its JVP; the residual $m$; the adaptive weight $(m/m_{\text{ref}} + c)^{-p}$ with values of $c$ and $p$.}
+
+\subsection{Inpainting input path}
+\todo{NullFlow input path: how the mask and observed pixels enter the network; observed pixels are bit-identical in the output (checked by assertion).}
+\todo{Backbone: VMamba, configuration, parameter count.}
+
+\subsection{Stage A: healthy fill}
+\todo{Hole samplers (from pilot notebook section 2); hole-area floor of 131 px; resolution 256 px.}
+
+\subsection{Stage B: lesion-conditioned fine-tuning}
+\todo{Lesion-shape channel; graded ring around the lesion, capped at 12 px at 256 px (justification: at an 8 px cap, 41.4\% of lesions sat at the ceiling).}
+\todo{Content tokens: \texttt{healthy}, \texttt{unspecified}, and four subtypes. \texttt{unspecified} is the classifier-free-guidance null token, substituted about 10\% of the time. Sampling uses a single network call without guidance.}
+\todo{Stage-A replay ratio, so that pseudo-healthy fill is retained.}
+
+\subsection{Auxiliary losses}
+\paragraph{OpenUS feature term (arm B).}
+\todo{Definition, layer(s), crop size, weight, and how the weight was chosen.}
+\paragraph{Radial power-spectrum term (arm C).}
+\todo{Definition: mean-subtracted patches, spectrum normalised to sum 1; target value 0.354 measured on real data; patch size.}
