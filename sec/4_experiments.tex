@@ -9,6 +9,19 @@ BUSI\_WHU is held out entirely as the external breast test set.
 \todo{Source datasets per organ, splits and preprocessing; see the earlier data handoff.}
 \todo{ThyroidXL: include only if its licence is resolved.}
 
+\paragraph{Stage A U-Nets.}
+We pretrained on a pool of 73,496 scans and fine-tuned on a lesion cohort
+of 11,279 scans. Each epoch used 8,192 weighted draws. Both runs used seed
+0 and AdamW with batches of up to 12 scans at $128\times128$, taking one
+optimizer step per usable batch. The learning rate was $2\times10^{-4}$
+during pretraining and $5\times10^{-5}$ during lesion fine-tuning.
+The MSE U-Net completed 88 pretraining epochs. For the OpenUS U-Net we
+reloaded the weights from pretraining epoch 10 and ran 78 further epochs
+with a fresh optimizer. Fine-tuning started from pretraining epoch 88 for
+the MSE U-Net and epoch 74 of the continuation for the OpenUS U-Net.
+Both models completed 20 fine-tuning epochs. Validation MSE on artificially
+hidden tissue selected epoch 16 for both reported checkpoints.
+
 \subsection{Arms}
 All branched arms start from arm A at step 5{,}679.
 \begin{itemize}
@@ -42,6 +55,6 @@ check, we also computed the image-level KID U-statistic with equal frame weights
 \paragraph{Spectrum level.} Real-data reference is 0.3504 (Stage A) and 0.3671 (Stage B). This metric ignores absolute brightness.
 \paragraph{PSNR.} Reported as a secondary metric. It favours the conditional mean.
 \paragraph{Metric budget.} OpenUS is used only in the loss. Nakagami statistics and a real-vs-synthetic discriminator are reserved for evaluation. \todo{Report these if computed.}
-\paragraph{Ambient U-Net comparison.} 37 validation cases at $128 \times 128$ (12 breast, 11 liver, 2 ovarian, 12 thyroid), each with one depth-matched synthetic hole. We report masked MAE, masked SSIM and boundary error. MAE and boundary error are on the 0--255 scale. The classical baseline is Telea inpainting~\cite{telea2004inpainting}. \todo{Definition of boundary error.}
+\paragraph{Ambient U-Net comparison.} 37 validation cases at $128 \times 128$ (12 breast, 11 liver, 2 ovarian, 12 thyroid), each with one depth-matched synthetic hole. We report masked MAE, masked SSIM and boundary error. MAE and boundary error are on the 0--255 scale. The classical baseline is Telea inpainting~\cite{telea2004inpainting}. Boundary error measures absolute error in signed intensity differences between neighboring pixels across the hole boundary.
 
 \paragraph{Downstream segmentation.} A frozen DINOv2 ViT-S~\cite{oquab2024dinov2} with a $1{\times}1$ head is trained on $N \in \{10, 25\}$ real images, with or without $\times 10$ synthetic pairs. It is tested on 275 images and reported as mean Dice over 3 draws $\times$ 3 seeds. \todo{Test-set source (BUSI\_WHU?); which generator and checkpoint produced the synthetic pairs; class-stratified draws.}

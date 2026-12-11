@@ -1,41 +1,33 @@
 \section{Results}
 \label{sec:results}
 
-\subsection{Stage A breast lesion filling}
+\subsection{OpenUS lowers whole-image breast KID for the Stage A U-Net}
 
 \begin{table}[t]
 \centering
 \small
-\begin{tabular}{lrr}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
 \toprule
-Input or fill & UltraSAM3 & ResNet-50 \\
+Input or fill & KID (US3) $\downarrow$ & KID (IN) $\downarrow$ \\
 \midrule
-Original lesion frame & 0.001928 & 0.009740 \\
-Plain U-Net & 0.001740 & 0.014869 \\
-LPIPS perceptual & 0.001358 & 0.012346 \\
-USFM perceptual & 0.001357 & 0.011417 \\
-OpenUS perceptual & 0.001353 & 0.012593 \\
-DINO alignment & 0.001615 & 0.014122 \\
-USFM alignment & 0.001512 & 0.013694 \\
-OpenUS alignment & 0.001538 & 0.013614 \\
+Original lesion frame & 0.00193 & 0.00974 \\
+Telea & -- & -- \\
+U-Net (MSE) & 0.00174 & 0.01487 \\
+U-Net + OpenUS & 0.00135 & 0.01259 \\
 \bottomrule
 \end{tabular}
 \caption{Group-balanced whole-image KID to normal BUS\_UCLM breast frames.
-Lower values indicate closer distributions within each encoder. The first
-row scores the same lesion frames before editing.}
+Features are extracted with UltraSAM3 (US3) and ImageNet ResNet-50 (IN). The first
+row scores the same lesion frames before editing. Dashes indicate that Telea was not scored in this evaluation.}
 \label{tab:breast-whole-kid}
 \end{table}
 
-All three perceptual-loss models scored below the plain U-Net with both
-encoders (\cref{tab:breast-whole-kid}). OpenUS gave the lowest UltraSAM3
-KID, although the three perceptual-loss scores spanned less than
-$5\times10^{-6}$. USFM gave the lowest ResNet-50 KID among the fills.
-
-The two encoders disagreed on the effect of editing. Relative to the original
-lesion frames, every fill lowered group-balanced UltraSAM3 KID and raised
-group-balanced ResNet-50 KID. With equal frame weights, even the direction
-of the UltraSAM3 change depended on the model: KID rose for the plain U-Net
-and USFM perceptual models and fell for LPIPS and OpenUS perceptual models.
+The OpenUS U-Net scored lower than the MSE U-Net with both encoders
+(\cref{tab:breast-whole-kid}). Relative to the original lesion frames,
+both fills lowered group-balanced UltraSAM3 KID and raised ResNet-50 KID.
+With equal frame weights, UltraSAM3 KID rose for the plain U-Net and fell
+for the OpenUS U-Net.
 These rankings are exploratory given the small number of groups. Pixels
 outside the lesion mask were preserved exactly and contribute to the
 whole-image features, limiting what the scores establish about tissue
@@ -101,15 +93,31 @@ Qualitatively, injected breast and ovarian lesions are clearly hypoechoic; thyro
 Method & MAE $\downarrow$ & SSIM $\uparrow$ & Boundary $\downarrow$ \\
 \midrule
 Telea                  & 17.638 & 0.560 & 12.088 \\
-Ambient U-Net, MSE only & 14.170 & 0.606 & 8.831 \\
+U-Net (MSE) & 14.661 & 0.602 & 9.139 \\
+U-Net + OpenUS & 14.763 & 0.604 & 9.073 \\
 \bottomrule
 \end{tabular}
 \caption{Masked inpainting error on 37 validation cases at $128 \times 128$. MAE and boundary error use the 0--255 scale.}
 \label{tab:ambient}
 \end{table}
 
-The ambient U-Net beats Telea on all three metrics (\cref{tab:ambient}).
-\todo{Qualitative figure: the relocated hole (blue) next to the original lesion, which remains visible.}
+Adding OpenUS raised masked SSIM from 0.602 to 0.604 and reduced boundary
+error from 9.139 to 9.073, while masked MAE rose from 14.661 to 14.763
+(\cref{tab:ambient}). Both U-Nets outperformed Telea on all three metrics.
+\Cref{fig:stage-a-fills} shows two examples from this validation set.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/stage-a-completion.pdf}
+\caption{Stage A reconstruction on breast (top) and ovarian (bottom) validation scans.
+The gold outline on the original marks the lesion-shaped patch of observed tissue
+withheld from each method. All four columns show the same $64\times64$ crop
+and grayscale range within each row. The two rightmost columns compare the
+same U-Net architecture trained with pixel MSE alone and with the additional
+OpenUS perceptual loss.}
+\label{fig:stage-a-fills}
+\end{figure*}
+
 \todo{NullFlow on the same 37 cases at matched resolution, so the two models can be compared.}
 
 \subsection{Downstream segmentation}

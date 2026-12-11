@@ -16,16 +16,12 @@ NullFlow~\cite{shi2026nullflow} restricts a MeanFlow to the null space of the op
 
 \paragraph{Learning from incomplete data.}
 Ambient diffusion~\cite{daras2023ambient} trains generative models from corrupted observations alone by further masking the corrupted input and supervising only the pixels that were observed.
-This setting fits lesion removal, where the healthy tissue under a real lesion or markings and text on the images are never observed. We train an ambient-style U-Net and transformer for Stage A (\cref{sec:ambient}).
+This setting fits lesion removal, where the healthy tissue under a real lesion or markings and text on the images are never observed. We train an ambient-style U-Net for Stage A (\cref{sec:ambient}).
 
 \paragraph{Architectures for completion.}
 U-Net combines multiscale context with high-resolution encoder features
 through skip connections~\cite{ronneberger2015unet}. These connections give
-the decoder direct access to structures along the hole boundary. Diffusion
-Transformers use attention over patch tokens with timestep conditioning
-~\cite{peebles2023dit}. Our comparison applies this design directly to
-ultrasound pixels, allowing each patch to attend to the full field of view
-under the same masking scheme and loss as the convolutional model.
+the decoder direct access to structures along the hole boundary.
 
 \paragraph{Ultrasound foundation models.}
 Ultrasound differs from natural images: speckle, low contrast, and strong variation across organs, probes, and protocols all make transfer from ImageNet-pretrained models unreliable.

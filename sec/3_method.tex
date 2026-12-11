@@ -12,7 +12,7 @@ $S\setminus L$ has a known intensity that we can withhold from the network
 and use to assess reconstruction.
 
 \paragraph{Inputs and prediction.}
-Both models operate on $128\times128$ images. At each training step we draw
+Both U-Net variants operate on $128\times128$ images. At each training step we draw
 a noise level $t$ uniformly from $\{0,\ldots,100\}$ and add Gaussian noise
 to the image according to a cosine schedule, with zero noise at $t=0$.
 We stack three channels: the noisy image with $H$ zeroed, the clean image
@@ -22,22 +22,15 @@ at each pixel. At inference we supply the desired edit mask, evaluate once at
 $t=0$, clip predictions to the image range $[-1,1]$, and copy the source
 pixels outside the mask. This yields a deterministic completion.
 
-\paragraph{Backbones.}
+\paragraph{U-Net architecture.}
 The residual U-Net operates at full, half, and quarter resolution with
 32, 64, and 64 encoder channels. Each residual block uses two
 $3\times3$ convolutions, group normalization, and a projected sinusoidal
 time embedding. Average pooling reduces resolution. The decoder upsamples
 by nearest neighbor and concatenates encoder features at each matching scale.
-The transformer embeds nonoverlapping $4\times4$ image patches as a
-$32\times32$ grid of 96-dimensional tokens with fixed two-dimensional
-sinusoidal positions. Six blocks each apply four-head self-attention and a
-feed-forward layer of hidden width 384. The time embedding modulates layer
-normalization and gates the residual branches. A linear head maps each token
-back to its 16 pixel intensities.
 
-\paragraph{Training objective.}
-We pretrain each backbone on the full training pool and then fine-tune it on
-the lesion cohort. Both phases minimize the same clean-intensity loss. For
+\paragraph{Training objectives.}
+Both variants use the same U-Net architecture. We pretrain each on the full training pool and fine-tune it on the lesion cohort. The plain U-Net uses clean-intensity MSE throughout. For
 a minibatch, let $\Omega$ contain all pixel indices outside the annotated
 lesions, and let $\hat{x}$ denote the network prediction. The objective is
 \begin{equation}
@@ -48,6 +41,19 @@ Visible context and artificially hidden tissue both contribute to training.
 For checkpoint selection we evaluate at $t=0$ and average squared error
 only over $S\setminus L$, so copying visible pixels cannot improve the
 validation score.
+
+The OpenUS variant adds an LPIPS-style feature loss with weight 0.01 in both
+training phases. We composite the predicted fill into the artificial hole,
+zero the true lesion in both images, and crop the completed and reference
+images to the artificial hole with an eight-pixel margin. We resize each
+crop to $224\times224$ and extract features with a frozen OpenUS encoder.
+At its first, second, and fourth stages we normalize each feature vector to
+unit length and average squared Euclidean distances over positions and stages.
+
+\paragraph{Classical comparison.}
+Telea inpainting propagates intensities inward from the boundary of the same
+mask~\cite{telea2004inpainting}. For artificial holes the original scan
+provides the observed tissue reference for all three fills.
 
 \subsection{MeanFlow background}
 MeanFlow~\cite{geng2025meanflow} trains a network $u_\theta(z, r, t)$ to predict the \emph{average} velocity over the interval $[r, t]$, rather than the instantaneous velocity $v(z, t)$. One step can therefore navigate the whole flow path: sampling evaluates $u_\theta(z, 0, 1)$ once.
